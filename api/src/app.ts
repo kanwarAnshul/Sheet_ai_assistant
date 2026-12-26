@@ -22,7 +22,12 @@ export function createApp(deps: {
 }) {
   const { store, env } = deps;
   const registry = deps.registry ?? new TaskRegistry();
-  const getAdapter = () => deps.modelAdapter ?? createModelAdapter(env);
+  // Memoized so fallback state (sticky model, quota cooldowns, retired-model
+  // disables) persists across tasks instead of re-probing a dead model per run.
+  let cachedAdapter: ModelAdapter | undefined;
+  const getAdapter = () =>
+    deps.modelAdapter ??
+    (cachedAdapter ??= createModelAdapter(env));
   const app = express();
 
   app.disable("x-powered-by");

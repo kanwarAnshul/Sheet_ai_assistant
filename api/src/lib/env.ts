@@ -5,6 +5,11 @@ import dotenv from "dotenv";
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 dotenv.config({ path: path.resolve(process.cwd(), "..", ".env") });
 
+export interface AiModelRef {
+  provider: "gemini" | "ollama";
+  model: string;
+}
+
 export interface AppEnv {
   port: number;
   corsOrigin: string;
@@ -17,9 +22,28 @@ export interface AppEnv {
   rateLimitPerMinute: number;
   aiProvider: "gemini" | "ollama";
   aiModel: string;
+  /** Extra ordered fallbacks tried when the primary model fails (quota, 5xx, network...). */
+  aiFallbacks: AiModelRef[];
   agentRunTimeoutMs: number;
   geminiApiKey: string;
   ollamaUrl: string;
+}
+
+/** Parse AI_FALLBACKS like "gemini:gemini-2.5-flash-lite,ollama:qwen2.5:3b" (split on first colon; model names may contain colons). */
+export function parseAiFallbacks(value: string | undefined): AiModelRef[] {
+  if (!value) return [];
+  const refs: AiModelRef[] = [];
+  for (const entry of value.split(",")) {
+    const trimmed = entry.trim();
+    const sep = trimmed.indexOf(":");
+    if (sep <= 0) continue;
+    const provider = trimmed.slice(0, sep).toLowerCase();
+    const model = trimmed.slice(sep + 1).trim();
+    if ((provider === "gemini" || provider === "ollama") && model) {
+      refs.push({ provider, model });
+    }
+  }
+  return refs;
 }
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
@@ -43,6 +67,7 @@ export function loadEnv(): AppEnv {
     rateLimitPerMinute: parsePositiveInt(process.env.RATE_LIMIT_PER_MINUTE, 60),
     aiProvider,
     aiModel: process.env.AI_MODEL || "gemini-3.5-flash-lite",
+    aiFallbacks: parseAiFallbacks(process.env.AI_FALLBACKS),
     geminiApiKey: process.env.GEMINI_API_KEY || "",
     ollamaUrl: process.env.OLLAMA_URL || "http://localhost:11434",
     // Agent run deadline. 90s suits hosted models; slow local Ollama models

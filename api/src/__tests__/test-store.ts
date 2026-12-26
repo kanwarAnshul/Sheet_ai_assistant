@@ -28,6 +28,7 @@ export function makeTestEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     rateLimitPerMinute: 120,
     aiProvider: "gemini",
     aiModel: "gemini-3.5-flash-lite",
+    aiFallbacks: [],
     geminiApiKey: "",
     ollamaUrl: "http://localhost:11434",
     agentRunTimeoutMs: 90_000,

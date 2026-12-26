@@ -43,7 +43,7 @@ export class GeminiAdapter implements ModelAdapter {
 
   constructor(
     private readonly apiKey: string,
-    private readonly model: string
+    public readonly model: string
   ) {
     if (!apiKey) {
       throw new HttpError(
@@ -158,7 +158,7 @@ export class OllamaAdapter implements ModelAdapter {
 
   constructor(
     private readonly baseUrl: string,
-    private readonly model: string
+    public readonly model: string
   ) {}
 
   async nextStep(req: ModelTurnRequest): Promise<ModelTurnResponse> {
@@ -248,9 +248,187 @@ export class OllamaAdapter implements ModelAdapter {
   }
 }
 
-export function createModelAdapter(env: AppEnv): ModelAdapter {
-  if (env.aiProvider === "ollama") {
-    return new OllamaAdapter(env.ollamaUrl, env.aiModel);
+const DEFAULT_COOLDOWN_MS = 60_000;
+/** Gemini models commonly available on the free tier (quota is per-model, so switching models bypasses an exhausted one). */
+export const DEFAULT_GEMINI_FREE_MODELS = [
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+] as const;
+
+function adapterLabel(adapter: ModelAdapter): string {
+  const model = (adapter as { model?: string }).model;
+  return model ? `${adapter.provider}:${model}` : adapter.provider;
+}
+
+function isAbortError(err: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  return err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError");
+}
+
+function providerStatusOf(err: unknown): number | undefined {
+  if (err instanceof Error) {
+    const match = /returned (\d{3})/.exec(err.message);
+    if (match) return Number.parseInt(match[1], 10);
   }
-  return new GeminiAdapter(env.geminiApiKey, env.aiModel);
+  return undefined;
+}
+
+/**
+ * Ordered fallback chain: tries each adapter until one answers, so a model
+ * hitting its free-tier quota (429), retiring (404), overloading (5xx), or
+ * becoming unreachable (network) does not stop the user's run mid-task.
+ *
+ * - Sticky: the last adapter that answered is tried first on the next step.
+ * - Cooldown: a failed adapter is skipped for a while (longer for 429s);
+ *   a 404 model is disabled for the life of the process.
+ * - Caller aborts (Stop button / run deadline) are never fallen back from.
+ * - provider/isHosted reflect the currently active adapter, so PII masking
+ *   turns on automatically if a run switches from local Ollama to Gemini.
+ */
+export class FallbackModelAdapter implements ModelAdapter {
+  private preferredIndex = 0;
+  private activeIndex = 0;
+  private readonly cooldownUntil = new Map<number, number>();
+  private readonly disabled = new Set<number>();
+
+  constructor(
+    private readonly adapters: ModelAdapter[],
+    private readonly cooldownMs: number = DEFAULT_COOLDOWN_MS
+  ) {
+    if (adapters.length === 0) {
+      throw new HttpError(500, "No AI model adapters configured.", "AI_CONFIG_ERROR");
+    }
+  }
+
+  get provider(): ModelAdapter["provider"] {
+    return this.adapters[this.activeIndex].provider;
+  }
+
+  get isHosted(): boolean {
+    return this.adapters[this.activeIndex].isHosted;
+  }
+
+  async nextStep(req: ModelTurnRequest): Promise<ModelTurnResponse> {
+    if (req.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+
+    const order = [
+      this.preferredIndex,
+      ...this.adapters.map((_, i) => i).filter((i) => i !== this.preferredIndex),
+    ];
+
+    let lastErr: unknown;
+    let attempted = 0;
+
+    for (const idx of order) {
+      if (this.disabled.has(idx)) continue;
+      const until = this.cooldownUntil.get(idx) ?? 0;
+      if (until > Date.now()) continue;
+
+      attempted += 1;
+      try {
+        const response = await this.adapters[idx].nextStep(req);
+        this.preferredIndex = idx;
+        this.activeIndex = idx;
+        this.cooldownUntil.delete(idx);
+        return response;
+      } catch (err) {
+        if (isAbortError(err, req.signal)) throw err;
+        lastErr = err;
+
+        const status = providerStatusOf(err);
+        if (status === 404) {
+          this.disabled.add(idx);
+        } else {
+          // Quota (429) resets slowly; other failures get a shorter breather.
+          const cooldown = status === 429 ? this.cooldownMs * 5 : this.cooldownMs;
+          this.cooldownUntil.set(idx, Date.now() + cooldown);
+        }
+
+        const remaining = this.adapters.filter(
+          (_, i) => i !== idx && !this.disabled.has(i)
+        ).length;
+        console.warn(
+          `[ai-fallback] ${adapterLabel(this.adapters[idx])} failed (${status ?? "network/other"}: ${
+            err instanceof Error ? err.message.slice(0, 160) : "unknown"
+          }) — switching to next model (${remaining} fallback${remaining === 1 ? "" : "s"} available)`
+        );
+      }
+    }
+
+    // Every adapter is cooling down / disabled: give the preferred one a
+    // last chance rather than failing a run the user is waiting on.
+    if (attempted === 0 && !this.disabled.has(this.preferredIndex)) {
+      this.cooldownUntil.delete(this.preferredIndex);
+      return this.adapters[this.preferredIndex].nextStep(req);
+    }
+
+    if (lastErr) throw lastErr;
+    throw new HttpError(
+      503,
+      "All configured AI models are unavailable (quota exhausted or unreachable).",
+      "AI_PROVIDER_ERROR"
+    );
+  }
+}
+
+function buildAdapter(
+  env: AppEnv,
+  ref: { provider: "gemini" | "ollama"; model: string }
+): ModelAdapter | null {
+  if (ref.provider === "ollama") {
+    return new OllamaAdapter(env.ollamaUrl, ref.model);
+  }
+  if (!env.geminiApiKey) {
+    console.warn(
+      `[ai-fallback] skipping gemini:${ref.model} — GEMINI_API_KEY is not configured`
+    );
+    return null;
+  }
+  return new GeminiAdapter(env.geminiApiKey, ref.model);
+}
+
+export function createModelAdapter(env: AppEnv): ModelAdapter {
+  const specs: Array<{ provider: "gemini" | "ollama"; model: string }> = [
+    { provider: env.aiProvider, model: env.aiModel },
+    ...env.aiFallbacks,
+  ];
+
+  if (env.aiFallbacks.length === 0) {
+    if (env.aiProvider === "gemini") {
+      for (const model of DEFAULT_GEMINI_FREE_MODELS) {
+        specs.push({ provider: "gemini", model });
+      }
+    } else if (env.geminiApiKey) {
+      // Local-first, but a Gemini free-tier model can take over if Ollama dies.
+      for (const model of DEFAULT_GEMINI_FREE_MODELS) {
+        specs.push({ provider: "gemini", model });
+      }
+    }
+  }
+
+  const seen = new Set<string>();
+  const adapters: ModelAdapter[] = [];
+  for (const spec of specs) {
+    const key = `${spec.provider}:${spec.model}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const adapter = buildAdapter(env, spec);
+    if (adapter) adapters.push(adapter);
+  }
+
+  if (adapters.length === 0) {
+    // Preserve the original explicit configuration error for the primary.
+    return new GeminiAdapter(env.geminiApiKey, env.aiModel);
+  }
+  if (adapters.length === 1) {
+    return adapters[0];
+  }
+  console.log(
+    `[ai-fallback] model chain: ${adapters.map(adapterLabel).join(" -> ")}`
+  );
+  return new FallbackModelAdapter(adapters);
 }
