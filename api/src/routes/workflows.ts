@@ -1,4 +1,3 @@
-import { EventEmitter } from "node:events";
 import path from "node:path";
 import { Router } from "express";
 import {
@@ -9,7 +8,7 @@ import {
   type SheetOperation,
 } from "@sheetagent/shared";
 import { createInitialAgentState } from "../agent/loop";
-import type { TaskRegistry } from "../agent/registry";
+import type { TaskRunner } from "../agent/task-runner";
 import { parseSpreadsheetBuffer } from "../engine/import";
 import { applyOperation } from "../engine/operations";
 import { assertFileOwnership, type AuthenticatedRequest } from "../lib/auth";
@@ -20,9 +19,9 @@ import type { DataStore } from "../lib/supabase";
 export function createWorkflowsRouter(deps: {
   store: DataStore;
   env: AppEnv;
-  registry: TaskRegistry;
+  runner: TaskRunner;
 }) {
-  const { store, env, registry } = deps;
+  const { store, env, runner } = deps;
   const router = Router();
 
   // GET /workflows - list saved workflows owned by the current user
@@ -168,11 +167,7 @@ export function createWorkflowsRouter(deps: {
       state.summary = summary;
       state.error = error;
 
-      registry.set(task.id, {
-        state,
-        abortController: new AbortController(),
-        emitter: new EventEmitter(),
-      });
+      await runner.putState(state);
 
       const updatedTask = await store.updateTask(task.id, {
         status,

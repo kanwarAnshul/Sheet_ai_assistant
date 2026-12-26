@@ -1,11 +1,16 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { createModelAdapter, type ModelAdapter } from "./agent/adapter";
-import { TaskRegistry } from "./agent/registry";
+import {
+  LocalTaskRunner,
+  RedisTaskRunner,
+  type TaskRunner,
+} from "./agent/task-runner";
 import { createAuthMiddleware } from "./lib/auth";
 import type { AppEnv } from "./lib/env";
 import { isHttpError } from "./lib/errors";
-import { createUserRateLimiter } from "./lib/limits";
+import { createRedisRateLimiter, createUserRateLimiter } from "./lib/limits";
+import { createRedisConnection, pingRedis } from "./lib/redis";
 import type { DataStore } from "./lib/supabase";
 import { createAdminRouter } from "./routes/admin";
 import { createAuthRouter } from "./routes/auth";
@@ -18,19 +23,48 @@ export function createApp(deps: {
   store: DataStore;
   env: AppEnv;
   modelAdapter?: ModelAdapter;
-  registry?: TaskRegistry;
+  taskRunner?: TaskRunner;
 }) {
   const { store, env } = deps;
-  const registry = deps.registry ?? new TaskRegistry();
   // Memoized so fallback state (sticky model, quota cooldowns, retired-model
   // disables) persists across tasks instead of re-probing a dead model per run.
   let cachedAdapter: ModelAdapter | undefined;
   const getAdapter = () =>
-    deps.modelAdapter ??
-    (cachedAdapter ??= createModelAdapter(env));
+    deps.modelAdapter ?? (cachedAdapter ??= createModelAdapter(env));
+
+  // Scaled mode (REDIS_URL set): jobs run in worker processes via Redis.
+  // Local mode (dev/tests): runs execute in-process through the local runner.
+  const redis = env.redisUrl ? createRedisConnection(env.redisUrl) : undefined;
+  const runner: TaskRunner =
+    deps.taskRunner ??
+    (env.redisUrl
+      ? new RedisTaskRunner(env.redisUrl)
+      : new LocalTaskRunner({
+          store,
+          getAdapter,
+          timeoutMs: env.agentRunTimeoutMs,
+        }));
+
   const app = express();
+  const startedAt = Date.now();
+  let httpRequestsTotal = 0;
+  let httpErrorsTotal = 0;
 
   app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  });
+  app.use((_req, res, next) => {
+    res.on("finish", () => {
+      httpRequestsTotal += 1;
+      if (res.statusCode >= 500) httpErrorsTotal += 1;
+    });
+    next();
+  });
   app.use(
     cors({
       origin: env.corsOrigin.split(",").map((origin) => origin.trim()),
@@ -44,32 +78,60 @@ export function createApp(deps: {
     res.json({ status: "ok", service: "sheetagent-api" });
   });
 
+  // Readiness: process up + backing dependencies reachable (for orchestrators/LB)
+  app.get("/ready", async (_req, res) => {
+    if (!redis) {
+      res.json({ status: "ready", redis: "disabled" });
+      return;
+    }
+    const ok = await pingRedis(redis);
+    res.status(ok ? 200 : 503).json({ status: ok ? "ready" : "not-ready", redis: ok ? "ok" : "down" });
+  });
+
+  // Minimal Prometheus-style metrics (no user data)
+  app.get("/metrics", (_req, res) => {
+    res.setHeader("Content-Type", "text/plain; version=0.0.4");
+    res.send(
+      [
+        "# TYPE http_requests_total counter",
+        `http_requests_total ${httpRequestsTotal}`,
+        "# TYPE http_errors_total counter",
+        `http_errors_total ${httpErrorsTotal}`,
+        "# TYPE process_uptime_seconds gauge",
+        `process_uptime_seconds ${Math.floor((Date.now() - startedAt) / 1000)}`,
+        "",
+      ].join("\n")
+    );
+  });
+
   // Public self-service sign-up (creates a 'member' profile via the store)
   app.use("/auth", createAuthRouter(store));
 
   // Everything below requires a valid Supabase token + invited profile + rate limit
   const requireAuth = createAuthMiddleware(store);
-  const rateLimit = createUserRateLimiter(env.rateLimitPerMinute);
+  const rateLimit = redis
+    ? createRedisRateLimiter(redis, env.rateLimitPerMinute)
+    : createUserRateLimiter(env.rateLimitPerMinute);
 
   app.use("/me", requireAuth, rateLimit, createMeRouter());
   app.use(
     "/files",
     requireAuth,
     rateLimit,
-    createFileTasksRouter({ store, env, registry, getAdapter }),
+    createFileTasksRouter({ store, env, runner }),
     createFilesRouter(store, env)
   );
   app.use(
     "/tasks",
     requireAuth,
     rateLimit,
-    createTasksRouter({ store, env, registry, getAdapter })
+    createTasksRouter({ store, env, runner })
   );
   app.use(
     "/workflows",
     requireAuth,
     rateLimit,
-    createWorkflowsRouter({ store, env, registry })
+    createWorkflowsRouter({ store, env, runner })
   );
   app.use("/admin", requireAuth, rateLimit, createAdminRouter(store, env));
 

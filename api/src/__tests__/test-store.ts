@@ -32,6 +32,8 @@ export function makeTestEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     geminiApiKey: "",
     ollamaUrl: "http://localhost:11434",
     agentRunTimeoutMs: 90_000,
+    redisUrl: "",
+    workerConcurrency: 2,
     ...overrides,
   };
 }

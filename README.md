@@ -10,6 +10,23 @@ Internal web app where an AI agent edits spreadsheets from plain-language reques
 - `supabase/` — Postgres schema + RLS policies (`migrations/001_init.sql`) and example admin seed
 - `docker-compose.yml` — Runs `web` and `api` together
 
+## Architecture (scaled, free-tier)
+
+```
+browser ─▶ gateway (nginx, least-conn LB) ─▶ web ×N (stateless Next.js)
+                                          └▶ api ×N (stateless Express)
+worker ×N (agent execution) ◀── Redis/BullMQ queue ── api
+Redis: queue, task snapshots, abort flags, SSE pub/sub, shared rate limits
+Supabase (free): Postgres + Auth + Storage      AI: Gemini free tier and/or local Ollama (+ model fallback chain)
+```
+
+- **Stateless API replicas**: any instance can serve any request; task state snapshots, SSE events, abort flags, and rate limits live in Redis, file/task data in Supabase. Scale with `docker compose up --build --scale api=3 --scale worker=2`.
+- **Async agent runs**: `POST /tasks` enqueues to BullMQ and returns `202`; workers execute with retries + a dead-letter queue, publish SSE events, and persist snapshots after every step (so `ask_user` replies, diff, and apply work from any instance). The web UI polls until the run settles.
+- **Local dev unchanged**: without `REDIS_URL`, everything runs in-process (single API process, synchronous tasks) — `npm run dev:api` / `dev:web`.
+- **Docker**: `docker compose up --build` → app at `http://localhost:8080` (gateway), images run as non-root with healthchecks. Ollama mode reaches your host Ollama via `host.docker.internal`.
+- **CI**: `.github/workflows/ci.yml` runs typecheck, tests, build, and Docker image builds on every push/PR (free on GitHub-hosted runners).
+- **Free-tier ceilings (honest limits)**: Supabase free pauses idle projects and caps DB/egress; Gemini free quota is per-model/day (the fallback chain absorbs this); a single host's CPU/RAM bounds Ollama concurrency (`WORKER_CONCURRENCY`). Scaling beyond one host means moving the same images to any free/cheap container host — no code changes needed.
+
 ## Security & Guardrails
 
 - **No AI-written code**: the agent may only call `inspect_sheet`, `sample_values`, `run_operation`, `validate`, `ask_user`, and `finish`.

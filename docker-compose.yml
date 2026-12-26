@@ -1,4 +1,31 @@
+# SheetAgent — scaled, free-tier deployment (single Docker host).
+#
+#   docker compose up --build
+#   docker compose up --build --scale api=3 --scale worker=2
+#
+# Services: gateway (nginx LB) -> web (stateless) + api (stateless replicas)
+#           worker (agent execution via Redis queue) + redis (state/queues)
+# Data/auth/files stay in Supabase free tier; AI is Gemini free tier and/or
+# a host Ollama instance (host.docker.internal). All state that must survive
+# an instance restart lives in Redis/Postgres/Storage — never in-process.
 services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - backend
+
   api:
     build:
       context: .
@@ -6,22 +33,117 @@ services:
     env_file:
       - .env
     environment:
+      NODE_ENV: production
       PORT: "4000"
-      CORS_ORIGIN: "http://localhost:3000"
-    ports:
-      - "4000:4000"
+      REDIS_URL: redis://redis:6379/0
+      # Browser origin(s) as seen through the gateway
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      # Local Ollama on the Docker host (ignored for Gemini deployments).
+      # When AI_PROVIDER=gemini via .env this is harmless but unused.
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      redis:
+        condition: service_healthy
+    expose:
+      - "4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          memory: 512M
     restart: unless-stopped
+    networks:
+      - backend
+      - frontend
+
+  worker:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    command: ["node", "dist/worker.js"]
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      # Concurrent agent runs per worker. Local CPU Ollama: 1-2. Hosted Gemini: 4+.
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 1G
+    restart: unless-stopped
+    networks:
+      - backend
+      # Egress to Supabase/Gemini/host-Ollama (backend network itself is internal)
+      - frontend
 
   web:
     build:
       context: .
       dockerfile: web/Dockerfile
       args:
+        # Browser-reachable API base (through the gateway), baked at build time
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
-    ports:
-      - "3000:3000"
-    depends_on:
-      - api
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api}
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          memory: 512M
     restart: unless-stopped
+    networks:
+      - frontend
+
+  gateway:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - frontend
+
+volumes:
+  redis-data:
+
+networks:
+  frontend:
+  backend:
+    internal: true

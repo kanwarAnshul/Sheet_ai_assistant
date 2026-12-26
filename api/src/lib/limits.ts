@@ -1,4 +1,5 @@
 import type { NextFunction, Response } from "express";
+import type { Redis } from "ioredis";
 import type { AuthenticatedRequest } from "./auth";
 import { HttpError } from "./errors";
 
@@ -35,5 +36,36 @@ export function createUserRateLimiter(maxPerMinute: number) {
 
     current.count += 1;
     next();
+  };
+}
+
+/**
+ * Shared (Redis) fixed-window limiter so limits hold across API replicas.
+ * Fails open if Redis is unreachable — availability over strict limiting.
+ */
+export function createRedisRateLimiter(redis: Redis, maxPerMinute: number) {
+  return async (req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
+    try {
+      const id = req.user?.id ?? req.ip ?? "anonymous";
+      const window = Math.floor(Date.now() / 60_000);
+      const key = `sheetagent:rl:${id}:${window}`;
+      const count = await redis.incr(key);
+      if (count === 1) {
+        await redis.expire(key, 70);
+      }
+      if (count > maxPerMinute) {
+        next(
+          new HttpError(
+            429,
+            "Too many requests. Please wait a moment and try again.",
+            "RATE_LIMITED"
+          )
+        );
+        return;
+      }
+      next();
+    } catch {
+      next();
+    }
   };
 }

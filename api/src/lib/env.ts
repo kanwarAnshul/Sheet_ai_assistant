@@ -27,6 +27,9 @@ export interface AppEnv {
   agentRunTimeoutMs: number;
   geminiApiKey: string;
   ollamaUrl: string;
+  /** e.g. redis://redis:6379/0 — enables the queued multi-instance mode. Empty = in-process local mode. */
+  redisUrl: string;
+  workerConcurrency: number;
 }
 
 /** Parse AI_FALLBACKS like "gemini:gemini-2.5-flash-lite,ollama:qwen2.5:3b" (split on first colon; model names may contain colons). */
@@ -73,5 +76,7 @@ export function loadEnv(): AppEnv {
     // Agent run deadline. 90s suits hosted models; slow local Ollama models
     // need more time (set AGENT_RUN_TIMEOUT_MS=600000 for local CPU inference).
     agentRunTimeoutMs: parsePositiveInt(process.env.AGENT_RUN_TIMEOUT_MS, 90_000),
+    redisUrl: process.env.REDIS_URL || "",
+    workerConcurrency: parsePositiveInt(process.env.WORKER_CONCURRENCY, 2),
   };
 }

@@ -7,7 +7,15 @@ export interface AuthenticatedRequest extends Request {
   user?: Profile;
 }
 
+const TOKEN_CACHE_TTL_MS = 30_000;
+const TOKEN_CACHE_MAX = 10_000;
+
 export function createAuthMiddleware(store: DataStore) {
+  // Short-lived token -> user cache: avoids a Supabase Auth round-trip on
+  // every request when many users hit the API concurrently. Bounded size;
+  // revocation lag is at most the TTL.
+  const tokenCache = new Map<string, { user: { id: string; email?: string }; expiresAt: number }>();
+
   return async (req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
     try {
       const header = req.headers.authorization;
@@ -20,7 +28,14 @@ export function createAuthMiddleware(store: DataStore) {
         throw new HttpError(401, "Missing access token", "UNAUTHORIZED");
       }
 
-      const authUser = await store.getUserByToken(token);
+      let authUser = tokenCache.get(token)?.user ?? null;
+      if (!authUser || (tokenCache.get(token)?.expiresAt ?? 0) <= Date.now()) {
+        authUser = await store.getUserByToken(token);
+        if (authUser) {
+          if (tokenCache.size >= TOKEN_CACHE_MAX) tokenCache.clear();
+          tokenCache.set(token, { user: authUser, expiresAt: Date.now() + TOKEN_CACHE_TTL_MS });
+        }
+      }
       if (!authUser) {
         throw new HttpError(401, "Invalid or expired session token", "UNAUTHORIZED");
       }

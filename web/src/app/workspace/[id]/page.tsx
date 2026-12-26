@@ -11,6 +11,7 @@ import {
   downloadExport,
   fetchCurrentUser,
   fetchPreview,
+  fetchTask,
   replyTask,
   startTask,
   stopTask,
@@ -85,6 +86,25 @@ export default function WorkspacePage() {
     }
   }
 
+  // In scaled mode task creation/reply return immediately (202, status
+  // "running") and a worker executes the run. Poll until it settles into
+  // review/waiting/failed so the UI works identically in both modes.
+  async function pollTaskUntilSettled(initial: TaskApiResponse): Promise<TaskApiResponse> {
+    let current = initial;
+    const deadline = Date.now() + 15 * 60 * 1000;
+    while (current.task.status === "running" && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      try {
+        current = await fetchTask(current.task.id);
+      } catch {
+        // transient poll failure: keep trying until the deadline
+        continue;
+      }
+      setAgentTask(current);
+    }
+    return current;
+  }
+
   async function handleAskAgent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!promptText.trim()) return;
@@ -94,6 +114,7 @@ export default function WorkspacePage() {
       const res = await startTask(fileId, promptText.trim());
       setAgentTask(res);
       setPromptText("");
+      await pollTaskUntilSettled(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Agent run failed.");
     } finally {
@@ -109,6 +130,7 @@ export default function WorkspacePage() {
       const res = await replyTask(agentTask.task.id, answerValue.trim());
       setAgentTask(res);
       setReplyText("");
+      await pollTaskUntilSettled(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send reply.");
     } finally {

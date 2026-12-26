@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { EventEmitter } from "node:events";
 import path from "node:path";
 import { Router } from "express";
 import type { SheetDiffSection, TaskDiffResponse } from "@sheetagent/shared";
@@ -9,13 +8,8 @@ import {
   startTaskBodySchema,
   taskIdParamSchema,
 } from "@sheetagent/shared";
-import type { ModelAdapter } from "../agent/adapter";
-import {
-  createInitialAgentState,
-  runAgentLoop,
-  type AgentLoopState,
-} from "../agent/loop";
-import type { TaskRegistry } from "../agent/registry";
+import { createInitialAgentState, type AgentLoopState } from "../agent/loop";
+import type { TaskEvent, TaskRunner } from "../agent/task-runner";
 import { exportWorkbookToXlsx } from "../engine/export";
 import { parseSpreadsheetBuffer } from "../engine/import";
 import { applyOperation } from "../engine/operations";
@@ -38,29 +32,30 @@ async function assertTaskOwnership(store: DataStore, taskId: string, userId: str
 function serializeTaskResponse(
   task: Awaited<ReturnType<DataStore["getTaskById"]>> & object,
   steps: unknown[],
-  entry?: { state: AgentLoopState }
+  state?: AgentLoopState
 ) {
   return {
     task: {
       ...task,
-      status: entry?.state.status ?? task.status,
-      operations: entry?.state.operations ?? task.operations,
-      error: entry?.state.error ?? task.error,
+      status: state?.status ?? task.status,
+      operations: state?.operations ?? task.operations,
+      error: state?.error ?? task.error,
     },
     steps,
-    summary: entry?.state.summary ?? null,
-    pendingQuestion: entry?.state.pendingQuestion ?? null,
-    operationResults: entry?.state.operationResults ?? [],
+    summary: state?.summary ?? null,
+    pendingQuestion: state?.pendingQuestion ?? null,
+    operationResults: state?.operationResults ?? [],
   };
 }
+
+const TERMINAL_STATUSES = ["review", "applied", "rejected", "failed"];
 
 export function createFileTasksRouter(deps: {
   store: DataStore;
   env: AppEnv;
-  registry: TaskRegistry;
-  getAdapter: () => ModelAdapter;
+  runner: TaskRunner;
 }) {
-  const { store, env, registry, getAdapter } = deps;
+  const { store, env, runner } = deps;
   const router = Router({ mergeParams: true });
 
   // POST /files/:id/tasks - start a new agent run on a temporary copy of the latest version
@@ -115,47 +110,16 @@ export function createFileTasksRouter(deps: {
         workbook,
       });
 
-      const emitter = new EventEmitter();
-      const abortController = new AbortController();
-      registry.set(task.id, { state, abortController, emitter });
-
-      const adapter = getAdapter();
-      const finalState = await runAgentLoop({
-        state,
-        adapter,
-        signal: abortController.signal,
-        timeoutMs: env.agentRunTimeoutMs,
-        callbacks: {
-          onStep: async (step) => {
-            await store.addTaskStep({
-              taskId: task.id,
-              step: step.step,
-              tool: step.tool,
-              input: step.input,
-              result: step.result,
-            });
-            emitter.emit("event", { type: "step", step });
-          },
-          onStatus: async (s) => {
-            await store.updateTask(task.id, {
-              status: s.status,
-              operations: s.operations,
-              error: s.error,
-            });
-            emitter.emit("event", {
-              type: "status",
-              status: s.status,
-              summary: s.summary,
-              pendingQuestion: s.pendingQuestion,
-              error: s.error,
-            });
-          },
-        },
-      });
+      // Local runner: resolves when the run finishes (201 with final state).
+      // Redis runner: resolves once queued (202, worker executes async; the
+      // client follows progress via GET /tasks/:id or the SSE stream).
+      await runner.enqueue(state);
 
       const refreshed = (await store.getTaskById(task.id)) ?? task;
       const steps = await store.listTaskSteps(task.id);
-      res.status(201).json(serializeTaskResponse(refreshed, steps, { state: finalState }));
+      const snapshot = await runner.getState(task.id);
+      const statusCode = refreshed.status === "running" ? 202 : 201;
+      res.status(statusCode).json(serializeTaskResponse(refreshed, steps, snapshot));
     } catch (err) {
       next(err);
     }
@@ -167,10 +131,9 @@ export function createFileTasksRouter(deps: {
 export function createTasksRouter(deps: {
   store: DataStore;
   env: AppEnv;
-  registry: TaskRegistry;
-  getAdapter: () => ModelAdapter;
+  runner: TaskRunner;
 }) {
-  const { store, env, registry, getAdapter } = deps;
+  const { store, env, runner } = deps;
   const router = Router();
 
   // GET /tasks/:id - inspect task status, steps, summary, and any pending question
@@ -183,8 +146,8 @@ export function createTasksRouter(deps: {
 
       const task = await assertTaskOwnership(store, idResult.data.id, req.user!.id);
       const steps = await store.listTaskSteps(task.id);
-      const entry = registry.get(task.id);
-      res.json(serializeTaskResponse(task, steps, entry));
+      const snapshot = await runner.getState(task.id);
+      res.json(serializeTaskResponse(task, steps, snapshot));
     } catch (err) {
       next(err);
     }
@@ -199,8 +162,6 @@ export function createTasksRouter(deps: {
       }
 
       const task = await assertTaskOwnership(store, idResult.data.id, req.user!.id);
-      const steps = await store.listTaskSteps(task.id);
-      const entry = registry.get(task.id);
 
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
@@ -211,39 +172,76 @@ export function createTasksRouter(deps: {
         res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
       };
 
+      // Subscribe first (buffering) so no step is missed between replaying
+      // persisted history and attaching to the live stream.
+      let live = false;
+      let cleanedUp = false;
+      const buffered: TaskEvent[] = [];
+      let unsubscribe: (() => Promise<void> | void) | undefined;
+      const cleanup = () => {
+        if (cleanedUp) return;
+        cleanedUp = true;
+        clearInterval(heartbeat);
+        void unsubscribe?.();
+      };
+      const finishIfTerminal = (status: unknown) => {
+        if (typeof status === "string" && TERMINAL_STATUSES.includes(status)) {
+          cleanup();
+          res.end();
+          return true;
+        }
+        return false;
+      };
+
+      unsubscribe = await runner.subscribe(task.id, (evt) => {
+        if (!live) {
+          buffered.push(evt);
+          return;
+        }
+        send(evt.type, evt);
+        if (evt.type === "status") finishIfTerminal(evt.status);
+      });
+
+      // Heartbeat keeps proxies/LBs from idling the connection closed.
+      const heartbeat = setInterval(() => {
+        if (!cleanedUp) res.write(": ping\n\n");
+      }, 15_000);
+      req.on("close", cleanup);
+
       // Replay persisted steps immediately so late subscribers see full history
+      const steps = await store.listTaskSteps(task.id);
       for (const step of steps) {
         send("step", step);
       }
+
+      const freshTask = (await store.getTaskById(task.id)) ?? task;
+      const snapshot = await runner.getState(task.id);
+      const currentStatus = snapshot?.status ?? freshTask.status;
       send("status", {
-        status: entry?.state.status ?? task.status,
-        summary: entry?.state.summary ?? null,
-        pendingQuestion: entry?.state.pendingQuestion ?? null,
-        error: entry?.state.error ?? task.error,
+        status: currentStatus,
+        summary: snapshot?.summary ?? null,
+        pendingQuestion: snapshot?.pendingQuestion ?? null,
+        error: snapshot?.error ?? freshTask.error,
       });
 
-      const currentStatus = entry?.state.status ?? task.status;
-      if (!entry || ["review", "applied", "rejected", "failed"].includes(currentStatus)) {
-        res.end();
-        return;
-      }
-
-      const onEvent = (evt: { type: string; [key: string]: unknown }) => {
-        send(evt.type, evt);
-        if (
-          evt.type === "status" &&
-          typeof evt.status === "string" &&
-          ["review", "applied", "rejected", "failed"].includes(evt.status)
-        ) {
-          entry.emitter.off("event", onEvent);
-          res.end();
+      live = true;
+      const replayedSteps = new Set(steps.map((s) => (s as { step?: number }).step));
+      for (const evt of buffered) {
+        if (evt.type === "step") {
+          const stepNo = (evt.step as { step?: number } | undefined)?.step;
+          if (stepNo !== undefined && replayedSteps.has(stepNo)) continue;
         }
-      };
+        send(evt.type, evt);
+      }
+      buffered.length = 0;
 
-      entry.emitter.on("event", onEvent);
-      req.on("close", () => {
-        entry.emitter.off("event", onEvent);
-      });
+      if (finishIfTerminal(currentStatus)) return;
+      // A live task with no snapshot anymore (e.g. local runner finished and
+      // the client connected after completion) also ends the stream.
+      if (!snapshot && TERMINAL_STATUSES.includes(freshTask.status)) {
+        cleanup();
+        res.end();
+      }
     } catch (err) {
       next(err);
     }
@@ -258,10 +256,10 @@ export function createTasksRouter(deps: {
       }
 
       const task = await assertTaskOwnership(store, idResult.data.id, req.user!.id);
-      const entry = registry.get(task.id);
+      const snapshot = await runner.getState(task.id);
 
-      let beforeWb = entry?.state.originalWorkbook;
-      let afterWb = entry?.state.workingWorkbook;
+      let beforeWb = snapshot?.originalWorkbook;
+      let afterWb = snapshot?.workingWorkbook;
       let totalRowsAdded = 0;
       let totalRowsRemoved = 0;
       let totalCellsChanged = 0;
@@ -294,7 +292,7 @@ export function createTasksRouter(deps: {
         }
         afterWb = replayed;
       } else {
-        for (const r of entry?.state.operationResults ?? []) {
+        for (const r of snapshot?.operationResults ?? []) {
           totalRowsAdded += r.rowsAdded;
           totalRowsRemoved += r.rowsRemoved;
           totalCellsChanged += r.cellsChanged;
@@ -356,9 +354,9 @@ export function createTasksRouter(deps: {
       const payload: TaskDiffResponse = {
         taskId: task.id,
         fileId: task.file_id,
-        status: entry?.state.status ?? task.status,
-        summary: entry?.state.summary ?? null,
-        operationCount: (entry?.state.operations ?? task.operations).length,
+        status: snapshot?.status ?? task.status,
+        summary: snapshot?.summary ?? null,
+        operationCount: (snapshot?.operations ?? task.operations).length,
         totalRowsAdded,
         totalRowsRemoved,
         totalCellsChanged,
@@ -388,8 +386,8 @@ export function createTasksRouter(deps: {
       }
 
       const task = await assertTaskOwnership(store, idResult.data.id, req.user!.id);
-      const entry = registry.get(task.id);
-      if (!entry || entry.state.status !== "waiting") {
+      const state = await runner.getState(task.id);
+      if (!state || state.status !== "waiting") {
         throw new HttpError(
           409,
           "This task is not waiting for a reply.",
@@ -397,49 +395,18 @@ export function createTasksRouter(deps: {
         );
       }
 
-      entry.state.messages.push({
+      state.messages.push({
         role: "user",
         content: `User answered: ${bodyResult.data.answer}`,
       });
-      entry.abortController = new AbortController();
 
-      const adapter = getAdapter();
-      const finalState = await runAgentLoop({
-        state: entry.state,
-        adapter,
-        signal: entry.abortController.signal,
-        timeoutMs: env.agentRunTimeoutMs,
-        callbacks: {
-          onStep: async (step) => {
-            await store.addTaskStep({
-              taskId: task.id,
-              step: step.step,
-              tool: step.tool,
-              input: step.input,
-              result: step.result,
-            });
-            entry.emitter.emit("event", { type: "step", step });
-          },
-          onStatus: async (s) => {
-            await store.updateTask(task.id, {
-              status: s.status,
-              operations: s.operations,
-              error: s.error,
-            });
-            entry.emitter.emit("event", {
-              type: "status",
-              status: s.status,
-              summary: s.summary,
-              pendingQuestion: s.pendingQuestion,
-              error: s.error,
-            });
-          },
-        },
-      });
+      await runner.enqueue(state);
 
       const refreshed = (await store.getTaskById(task.id)) ?? task;
       const steps = await store.listTaskSteps(task.id);
-      res.json(serializeTaskResponse(refreshed, steps, { state: finalState }));
+      const snapshot = await runner.getState(task.id);
+      const statusCode = refreshed.status === "running" ? 202 : 200;
+      res.status(statusCode).json(serializeTaskResponse(refreshed, steps, snapshot));
     } catch (err) {
       next(err);
     }
@@ -454,17 +421,7 @@ export function createTasksRouter(deps: {
       }
 
       const task = await assertTaskOwnership(store, idResult.data.id, req.user!.id);
-      const entry = registry.get(task.id);
-      if (entry) {
-        entry.abortController.abort();
-        entry.state.status = "failed";
-        entry.state.error = "Run stopped by user.";
-        entry.emitter.emit("event", {
-          type: "status",
-          status: "failed",
-          error: entry.state.error,
-        });
-      }
+      await runner.abort(task.id);
 
       const updated = await store.updateTask(task.id, {
         status: "failed",
@@ -494,8 +451,8 @@ export function createTasksRouter(deps: {
       }
 
       const file = await assertFileOwnership(store, task.file_id, req.user!.id);
-      const entry = registry.get(task.id);
-      let workbookToSave = entry?.state.workingWorkbook;
+      const snapshot = await runner.getState(task.id);
+      let workbookToSave = snapshot?.workingWorkbook;
 
       if (!workbookToSave) {
         // Fallback: replay stored operations against the latest file version
@@ -538,7 +495,7 @@ export function createTasksRouter(deps: {
         status: "applied",
         error: null,
       });
-      registry.remove(task.id);
+      await runner.remove(task.id);
 
       res.json({
         task: updatedTask,
@@ -574,7 +531,7 @@ export function createTasksRouter(deps: {
       const updatedTask = await store.updateTask(task.id, {
         status: "rejected",
       });
-      registry.remove(task.id);
+      await runner.remove(task.id);
       res.json({ task: updatedTask });
     } catch (err) {
       next(err);
