@@ -50,8 +50,22 @@ export const AGENT_TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     name: "run_operation",
-    description:
-      "Run one allowed structured operation on a temporary copy of the workbook. Allowed ops: dedupe, clean, filter, sort, rename, reorder, drop, split, merge, fill, add_formula, lookup, group_summary, create_sheet.",
+    description: `Run ONE allowed structured operation on a temporary copy of the workbook. The operation object MUST match exactly one of these shapes (S = sheet name string, C = column name string; every op except create_sheet requires "sheet"):
+{"op":"dedupe","sheet":S,"keys":[C,...],"keep":"first"|"last"}
+{"op":"clean","sheet":S,"columns":[C,...],"trim":true/false,"case":"lower"|"upper"|"title","dateFormat":"YYYY-MM-DD"|"DD/MM/YYYY"|"MM/DD/YYYY"|"ISO"}
+{"op":"filter","sheet":S,"column":C,"operator":"eq"|"neq"|"contains"|"not_contains"|"gt"|"gte"|"lt"|"lte"|"is_blank"|"not_blank","value":<optional>}
+{"op":"sort","sheet":S,"column":C,"direction":"asc"|"desc"}
+{"op":"rename","sheet":S,"mappings":{"OldName":"NewName"}}
+{"op":"reorder","sheet":S,"order":[C,...]}
+{"op":"drop","sheet":S,"columns":[C,...]}
+{"op":"split","sheet":S,"column":C,"separator":"x","newColumns":[C,C,...]}
+{"op":"merge","sheet":S,"columns":[C,...],"separator":" ","newColumn":C,"dropSource":true/false}
+{"op":"fill","sheet":S,"column":C,"mode":"constant"|"forward"|"backward","value":<optional>,"onlyBlanks":true/false}
+{"op":"add_formula","sheet":S,"column":C,"template":"={ColumnA}+{ColumnB}"} (template uses {Column Name} placeholders)
+{"op":"lookup","sheet":S,"sourceSheet":S2,"key":C,"sourceKey":<optional C>,"columnsToBring":[C,...]}
+{"op":"group_summary","sheet":S,"groupColumns":[C,...],"measures":[{"column":C,"agg":"count"|"sum"|"avg"|"min"|"max","as":"name"}],"newSheetName":"N"}
+{"op":"create_sheet","name":"N","columns":[C,...],"rows":[[cell,...],...]}
+Example sort: {"op":"sort","sheet":"Sheet1","column":"Score","direction":"desc"}. Do NOT invent fields (e.g. no "sort_by" array, no "ascending"/"descending").`,
     parameters: {
       type: "object",
       properties: {
@@ -249,7 +263,19 @@ export function executeAgentTool(params: {
     }
 
     case "run_operation": {
-      const parsed = runOperationInputSchema.safeParse(rawInput);
+      // Normalize common model mistakes: double-wrapped operation
+      // ({operation:{operation:{op:...}}}) or op fields passed directly.
+      let normalizedInput: unknown = rawInput;
+      if (rawInput && typeof rawInput === "object") {
+        const input = rawInput as Record<string, unknown>;
+        const inner = input.operation;
+        if (inner && typeof inner === "object" && "operation" in inner) {
+          normalizedInput = { operation: (inner as Record<string, unknown>).operation };
+        } else if (typeof input.op === "string") {
+          normalizedInput = { operation: rawInput };
+        }
+      }
+      const parsed = runOperationInputSchema.safeParse(normalizedInput);
       if (!parsed.success) {
         throw new HttpError(
           400,

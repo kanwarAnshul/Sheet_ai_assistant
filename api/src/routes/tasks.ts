@@ -124,6 +124,7 @@ export function createFileTasksRouter(deps: {
         state,
         adapter,
         signal: abortController.signal,
+        timeoutMs: env.agentRunTimeoutMs,
         callbacks: {
           onStep: async (step) => {
             await store.addTaskStep({
@@ -407,6 +408,7 @@ export function createTasksRouter(deps: {
         state: entry.state,
         adapter,
         signal: entry.abortController.signal,
+        timeoutMs: env.agentRunTimeoutMs,
         callbacks: {
           onStep: async (step) => {
             await store.addTaskStep({

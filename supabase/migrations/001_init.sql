@@ -52,6 +52,12 @@ create table if not exists workflows (
   operations jsonb not null
 );
 
+-- Data API privileges (needed when the project is created without
+-- "Grant API access to new tables automatically")
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to anon, authenticated, service_role;
+grant all on all sequences in schema public to anon, authenticated, service_role;
+
 -- Enable Row Level Security on every table
 alter table profiles enable row level security;
 alter table files enable row level security;

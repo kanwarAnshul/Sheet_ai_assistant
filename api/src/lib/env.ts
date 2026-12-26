@@ -17,6 +17,7 @@ export interface AppEnv {
   rateLimitPerMinute: number;
   aiProvider: "gemini" | "ollama";
   aiModel: string;
+  agentRunTimeoutMs: number;
   geminiApiKey: string;
   ollamaUrl: string;
 }
@@ -44,5 +45,8 @@ export function loadEnv(): AppEnv {
     aiModel: process.env.AI_MODEL || "gemini-3.5-flash-lite",
     geminiApiKey: process.env.GEMINI_API_KEY || "",
     ollamaUrl: process.env.OLLAMA_URL || "http://localhost:11434",
+    // Agent run deadline. 90s suits hosted models; slow local Ollama models
+    // need more time (set AGENT_RUN_TIMEOUT_MS=600000 for local CPU inference).
+    agentRunTimeoutMs: parsePositiveInt(process.env.AGENT_RUN_TIMEOUT_MS, 90_000),
   };
 }
