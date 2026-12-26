@@ -7,6 +7,7 @@ import type {
   TaskStepRecord,
   WorkflowRecord,
 } from "@sheetagent/shared";
+import { HttpError } from "../lib/errors";
 import type { AppEnv } from "../lib/env";
 import type { DataStore, StoredVersion } from "../lib/supabase";
 
@@ -29,6 +30,7 @@ export function makeTestEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     aiModel: "gemini-3.5-flash-lite",
     geminiApiKey: "",
     ollamaUrl: "http://localhost:11434",
+    agentRunTimeoutMs: 90_000,
     ...overrides,
   };
 }
@@ -195,6 +197,22 @@ export function makeMemoryStore() {
         id,
         name: name ?? email.split("@")[0],
         role,
+        email,
+      };
+      profiles.set(id, profile);
+      users.set(`token-${id}`, { id, email });
+      return profile;
+    },
+    async signUpUser({ email, name, password }) {
+      void password;
+      if (Array.from(profiles.values()).some((p) => p.email === email)) {
+        throw new HttpError(409, "An account with this email already exists. Try signing in.", "EMAIL_EXISTS");
+      }
+      const id = crypto.randomUUID();
+      const profile: Profile = {
+        id,
+        name: name ?? email.split("@")[0],
+        role: "member",
         email,
       };
       profiles.set(id, profile);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchCurrentUser, ApiError } from "@/lib/api";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
@@ -57,7 +58,7 @@ export default function LoginPage() {
             SheetAgent
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Invite-only sign-in. Ask your admin if you need an account.
+            Sign in to your SheetAgent workspace.
           </p>
         </div>
 
@@ -116,6 +117,13 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-slate-600">
+          No account yet?{" "}
+          <Link href="/signup" className="font-medium text-slate-900 underline">
+            Sign up
+          </Link>
+        </p>
       </div>
     </main>
   );

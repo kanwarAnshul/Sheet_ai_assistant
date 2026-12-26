@@ -69,6 +69,7 @@ export interface DataStore {
   }): Promise<WorkflowRecord>;
   listProfiles(): Promise<Profile[]>;
   inviteUser(params: { email: string; name?: string; role: UserRole }): Promise<Profile>;
+  signUpUser(params: { email: string; name?: string; password: string }): Promise<Profile>;
   deleteUser(userId: string): Promise<void>;
   listActivityLogs(limit?: number): Promise<AdminLogEntry[]>;
 }
@@ -515,6 +516,50 @@ export function createSupabaseDataStore(env: AppEnv): DataStore {
         id: data.user.id,
         name: displayName,
         role,
+        email: data.user.email ?? email,
+      };
+    },
+
+    async signUpUser({ email, name, password }) {
+      const displayName = name ?? email.split("@")[0];
+      const { data, error } = await adminClient.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { name: displayName },
+      });
+
+      if (error || !data.user) {
+        const alreadyRegistered = /already.*registered|already been registered/i.test(
+          error?.message ?? ""
+        );
+        throw new HttpError(
+          alreadyRegistered ? 409 : 400,
+          alreadyRegistered
+            ? "An account with this email already exists. Try signing in."
+            : `Could not create account: ${error?.message ?? "unknown"}`,
+          alreadyRegistered ? "EMAIL_EXISTS" : "SIGNUP_FAILED"
+        );
+      }
+
+      const { error: profileError } = await adminClient.from("profiles").upsert({
+        id: data.user.id,
+        name: displayName,
+        role: "member",
+      });
+
+      if (profileError) {
+        throw new HttpError(
+          500,
+          `Account created, but failed to create profile row: ${profileError.message}`,
+          "DB_ERROR"
+        );
+      }
+
+      return {
+        id: data.user.id,
+        name: displayName,
+        role: "member" as const,
         email: data.user.email ?? email,
       };
     },

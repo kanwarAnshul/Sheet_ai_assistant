@@ -8,6 +8,7 @@ import { isHttpError } from "./lib/errors";
 import { createUserRateLimiter } from "./lib/limits";
 import type { DataStore } from "./lib/supabase";
 import { createAdminRouter } from "./routes/admin";
+import { createAuthRouter } from "./routes/auth";
 import { createFilesRouter } from "./routes/files";
 import { createMeRouter } from "./routes/me";
 import { createFileTasksRouter, createTasksRouter } from "./routes/tasks";
@@ -37,6 +38,9 @@ export function createApp(deps: {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "sheetagent-api" });
   });
+
+  // Public self-service sign-up (creates a 'member' profile via the store)
+  app.use("/auth", createAuthRouter(store));
 
   // Everything below requires a valid Supabase token + invited profile + rate limit
   const requireAuth = createAuthMiddleware(store);

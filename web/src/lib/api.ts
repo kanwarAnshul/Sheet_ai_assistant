@@ -69,6 +69,34 @@ export async function fetchCurrentUser(): Promise<{ user: Profile }> {
   return requestJson("/me");
 }
 
+/** Public sign-up (no session yet). Creates a member account on the API. */
+export async function signUp(input: {
+  name?: string;
+  email: string;
+  password: string;
+}): Promise<{ user: Profile }> {
+  const res = await fetch(`${API_BASE}/auth/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = payload as Partial<ApiErrorBody>;
+    // Surface the first field message for validation errors when available
+    const details = (payload as { details?: { fieldErrors?: Record<string, string[]> } }).details;
+    const fieldMessage = details?.fieldErrors
+      ? Object.values(details.fieldErrors).flat()[0]
+      : undefined;
+    throw new ApiError(
+      res.status,
+      fieldMessage || err.error || `Request failed with status ${res.status}`,
+      err.code
+    );
+  }
+  return payload as { user: Profile };
+}
+
 export async function listFiles(): Promise<{ files: FileSummary[] }> {
   return requestJson("/files");
 }

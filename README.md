@@ -14,16 +14,16 @@ Internal web app where an AI agent edits spreadsheets from plain-language reques
 
 - **No AI-written code**: the agent may only call `inspect_sheet`, `sample_values`, `run_operation`, `validate`, `ask_user`, and `finish`.
 - **Allowed operations only**: `dedupe`, `clean`, `filter`, `sort`, `rename`, `reorder`, `drop`, `split`, `merge`, `fill`, `add_formula`, `lookup`, `group_summary`, `create_sheet`.
-- **Limits**: max 8 tool steps per run, max 2 retries per failed step, 90 s run timeout, and Stop button.
+- **Limits**: max 8 tool steps per run, max 2 retries per failed step, 90 s default run timeout (`AGENT_RUN_TIMEOUT_MS` — raise it for slow local Ollama models), and Stop button.
 - **Human approval**: originals are never overwritten; changes save as a new version only after `POST /tasks/:id/apply`.
-- **Auth & ownership**: every API endpoint verifies the Supabase JWT, invited `profiles` membership, and file/task/workflow ownership. Admin routes require `role = 'admin'`.
+- **Auth & ownership**: every API endpoint verifies the Supabase JWT, `profiles` membership, and file/task/workflow ownership. Admin routes require `role = 'admin'`. Self-service sign-up at `/signup` (`POST /auth/signup`, rate-limited) creates a confirmed user with a `member` profile via the server-side admin API, so Supabase dashboard public signups stay disabled.
 - **Prompt & export safety**: cell contents are treated as data (never instructions); personal values are masked before reaching hosted models (Gemini); `.xlsm`/macro uploads are rejected; CSV/XLSX exports neutralize formula injection; PDF HTML is escaped.
 - **Secrets**: `SUPABASE_SERVICE_ROLE_KEY` and `GEMINI_API_KEY` stay strictly on the server. Commit `.env.example`, never `.env`.
 
 ## 1. Supabase Setup
 
 1. Create a free project in Supabase.
-2. Under **Authentication → Providers → Email**, turn **off** "Enable Signups" (public sign-up).
+2. Under **Authentication → Sign In / Providers**, turn **off** "Allow new users to sign up" (the app's own `/signup` page creates accounts server-side instead).
 3. Open **SQL Editor**, paste and run `supabase/migrations/001_init.sql`.
 4. Under **Authentication → Users → Add user**, create your first admin account (email + password) and copy its UUID.
 5. Paste `supabase/seed.example.sql` in **SQL Editor**, replace the placeholder UUID, and run it to grant `role = 'admin'`.
