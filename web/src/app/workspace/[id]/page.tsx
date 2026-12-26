@@ -1,0 +1,378 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import type { ExportFormat, PreviewResponse, Profile } from "@sheetagent/shared";
+import { AppHeader } from "@/components/AppHeader";
+import { SheetPreviewTable } from "@/components/SheetPreviewTable";
+import {
+  ApiError,
+  downloadExport,
+  fetchCurrentUser,
+  fetchPreview,
+  replyTask,
+  startTask,
+  stopTask,
+  type TaskApiResponse,
+} from "@/lib/api";
+
+const PAGE_SIZE = 50;
+
+export default function WorkspacePage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const fileId = params.id;
+
+  const [user, setUser] = useState<Profile | null>(null);
+  const [preview, setPreview] = useState<PreviewResponse | null>(null);
+  const [activeSheet, setActiveSheet] = useState<string | undefined>(undefined);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [promptText, setPromptText] = useState("");
+  const [replyText, setReplyText] = useState("");
+  const [agentTask, setAgentTask] = useState<TaskApiResponse | null>(null);
+  const [runningAgent, setRunningAgent] = useState(false);
+
+  const loadPreview = useCallback(
+    async (sheet?: string, nextPage = 1) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const [meRes, previewRes] = await Promise.all([
+          fetchCurrentUser(),
+          fetchPreview({ fileId, sheet, page: nextPage, pageSize: PAGE_SIZE }),
+        ]);
+        setUser(meRes.user);
+        setPreview(previewRes);
+        setActiveSheet(previewRes.activeSheet);
+        setPage(previewRes.page);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        setError(err instanceof Error ? err.message : "Failed to load spreadsheet preview.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [fileId, router]
+  );
+
+  useEffect(() => {
+    if (fileId) {
+      loadPreview(undefined, 1);
+    }
+  }, [fileId, loadPreview]);
+
+  function handleSelectSheet(sheetName: string) {
+    loadPreview(sheetName, 1);
+  }
+
+  function handleChangePage(nextPage: number) {
+    loadPreview(activeSheet, nextPage);
+  }
+
+  async function handleExport(format: ExportFormat) {
+    setError(null);
+    try {
+      await downloadExport({ fileId, format, sheet: activeSheet });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Export failed.");
+    }
+  }
+
+  async function handleAskAgent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!promptText.trim()) return;
+    setError(null);
+    setRunningAgent(true);
+    try {
+      const res = await startTask(fileId, promptText.trim());
+      setAgentTask(res);
+      setPromptText("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Agent run failed.");
+    } finally {
+      setRunningAgent(false);
+    }
+  }
+
+  async function handleReply(answerValue: string) {
+    if (!agentTask || !answerValue.trim()) return;
+    setError(null);
+    setRunningAgent(true);
+    try {
+      const res = await replyTask(agentTask.task.id, answerValue.trim());
+      setAgentTask(res);
+      setReplyText("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send reply.");
+    } finally {
+      setRunningAgent(false);
+    }
+  }
+
+  async function handleStop() {
+    if (!agentTask) return;
+    setError(null);
+    try {
+      await stopTask(agentTask.task.id);
+      setAgentTask((prev) =>
+        prev ? { ...prev, task: { ...prev.task, status: "failed", error: "Run stopped by user." } } : null
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not stop run.");
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <AppHeader userName={user?.name ?? user?.email} userRole={user?.role} />
+
+      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Link href="/files" className="text-xs font-medium text-slate-500 hover:text-slate-800">
+              ← Back to files
+            </Link>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+              {preview?.file.name ?? "Loading..."}
+            </h1>
+            {preview ? (
+              <p className="text-xs text-slate-500">
+                Version {preview.version} · {preview.totalRows.toLocaleString()} rows in{" "}
+                <span className="font-medium text-slate-700">{preview.activeSheet}</span>
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/workspace/${fileId}/history`}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              History
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleExport("xlsx")}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Export XLSX
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExport("csv")}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExport("pdf")}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Export PDF
+            </button>
+          </div>
+        </div>
+
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {error}
+          </div>
+        ) : null}
+
+        {preview && preview.warnings.length > 0 ? (
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <ul className="list-disc pl-5">
+              {preview.warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <form onSubmit={handleAskAgent} className="flex flex-col gap-3 sm:flex-row">
+            <input
+              type="text"
+              value={promptText}
+              onChange={(e) => setPromptText(e.target.value)}
+              placeholder="Ask SheetAgent to clean, restructure, add formulas, or summarize..."
+              className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            />
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={runningAgent || !promptText.trim()}
+                className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40"
+              >
+                {runningAgent ? "Running..." : "Ask agent"}
+              </button>
+              {agentTask && ["running", "waiting"].includes(agentTask.task.status) ? (
+                <button
+                  type="button"
+                  onClick={handleStop}
+                  className="rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+                >
+                  Stop
+                </button>
+              ) : null}
+            </div>
+          </form>
+
+          {agentTask ? (
+            <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-medium uppercase text-slate-600">
+                  Status: {agentTask.task.status} · {agentTask.steps.length} step(s)
+                </span>
+                {agentTask.task.status === "review" ? (
+                  <Link
+                    href={`/workspace/${fileId}/review/${agentTask.task.id}`}
+                    className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
+                  >
+                    Open review screen →
+                  </Link>
+                ) : null}
+              </div>
+
+              {agentTask.summary ? (
+                <p className="rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                  {agentTask.summary}
+                </p>
+              ) : null}
+
+              {agentTask.task.error ? (
+                <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {agentTask.task.error}
+                </p>
+              ) : null}
+
+              {agentTask.task.status === "waiting" && agentTask.pendingQuestion ? (
+                <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3">
+                  <p className="text-sm font-medium text-amber-900">
+                    {agentTask.pendingQuestion.question}
+                  </p>
+                  {agentTask.pendingQuestion.choices && agentTask.pendingQuestion.choices.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {agentTask.pendingQuestion.choices.map((choice) => (
+                        <button
+                          key={choice}
+                          type="button"
+                          disabled={runningAgent}
+                          onClick={() => handleReply(choice)}
+                          className="rounded border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                        >
+                          {choice}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      placeholder="Type your answer..."
+                      className="flex-1 rounded border border-amber-300 bg-white px-2.5 py-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={runningAgent || !replyText.trim()}
+                      onClick={() => handleReply(replyText)}
+                      className="rounded bg-amber-700 px-3 py-1 text-xs font-medium text-white hover:bg-amber-800 disabled:opacity-40"
+                    >
+                      Reply
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {agentTask.steps.length > 0 ? (
+                <ol className="space-y-1 text-xs text-slate-600">
+                  {agentTask.steps.map((s) => (
+                    <li key={`${s.step}-${s.tool}`} className="font-mono">
+                      #{s.step} <span className="font-semibold text-slate-800">{s.tool}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+
+        {preview ? (
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+            {preview.sheets.map((sheet) => {
+              const isActive = sheet.name === preview.activeSheet;
+              return (
+                <button
+                  key={sheet.name}
+                  type="button"
+                  onClick={() => handleSelectSheet(sheet.name)}
+                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                    isActive
+                      ? "bg-slate-900 text-white"
+                      : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {sheet.name}
+                  <span className={`ml-2 text-xs ${isActive ? "text-slate-300" : "text-slate-400"}`}>
+                    {sheet.rowCount.toLocaleString()}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {loading ? (
+          <div className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            Loading sheet preview...
+          </div>
+        ) : preview ? (
+          <>
+            <SheetPreviewTable
+              columns={preview.columns}
+              rows={preview.rows}
+              rowOffset={(preview.page - 1) * preview.pageSize}
+            />
+
+            <div className="flex items-center justify-between text-sm text-slate-600">
+              <span>
+                Page {page} of {preview.totalPages} ({preview.totalRows.toLocaleString()} total rows)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => handleChangePage(page - 1)}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= preview.totalPages}
+                  onClick={() => handleChangePage(page + 1)}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </>
+        ) : null}
+      </main>
+    </div>
+  );
+}

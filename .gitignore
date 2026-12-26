@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Builds
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Environment & Secrets (NEVER commit .env files)
+.env
+.env.local
+.env.*.local
+api/.env
+web/.env.local
+
+# Logs & temp
+*.log
+npm-debug.log*
+tmp/
+.tmp/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

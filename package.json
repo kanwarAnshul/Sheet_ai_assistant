@@ -1,0 +1,17 @@
+{
+  "name": "sheetagent",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@sheetagent/shared && npm run build --workspace=@sheetagent/api && npm run build --workspace=@sheetagent/web",
+    "dev:api": "npm run dev --workspace=@sheetagent/api",
+    "dev:web": "npm run dev --workspace=@sheetagent/web",
+    "test": "npm run test --workspace=@sheetagent/api",
+    "typecheck": "npm run build --workspace=@sheetagent/shared && npm run typecheck --workspace=@sheetagent/api && npm run typecheck --workspace=@sheetagent/web"
+  }
+}
