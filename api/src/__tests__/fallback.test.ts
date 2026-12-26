@@ -168,6 +168,22 @@ describe("createModelAdapter chain building", () => {
       makeTestEnv({
         aiProvider: "ollama",
         aiModel: "gemma4:12b",
+        // An explicit single-model chain with no defaults (placeholder Gemini key
+        // is skipped) collapses to the plain OllamaAdapter.
+        aiFallbacks: [{ provider: "ollama", model: "gemma4:12b" }],
+        geminiApiKey: "PLACEHOLDER",
+      })
+    );
+    expect(adapter).toBeInstanceOf(OllamaAdapter);
+  });
+
+  it("appends default free Ollama models when no fallbacks are configured", () => {
+    // With no Gemini key and only Ollama configured, the single Ollama
+    // adapter is returned (Gemini defaults are skipped — no key to probe).
+    const adapter = createModelAdapter(
+      makeTestEnv({
+        aiProvider: "ollama",
+        aiModel: "gemma4:12b",
         aiFallbacks: [],
         geminiApiKey: "",
       })

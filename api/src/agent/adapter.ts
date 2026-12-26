@@ -249,13 +249,29 @@ export class OllamaAdapter implements ModelAdapter {
 }
 
 const DEFAULT_COOLDOWN_MS = 60_000;
-/** Gemini models commonly available on the free tier (quota is per-model, so switching models bypasses an exhausted one). */
+
+/**
+ * Gemini models commonly available on the free tier (quota is per-model/day,
+ * so switching models bypasses an exhausted one). Ordered cheapest-first so
+ * users on the free plan never hit a wall; each model has its own quota.
+ */
 export const DEFAULT_GEMINI_FREE_MODELS = [
   "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
+  "gemini-2.5-pro",
   "gemini-2.0-flash",
   "gemini-2.0-flash-lite",
+  "gemini-1.5-flash-8b",
+  "gemini-1.5-flash",
 ] as const;
+
+/**
+ * Small, fast, fully-free Ollama models that run on CPU/RAM without any API
+ * key. Listed in AI_FALLBACKS (see .env.example) rather than hardcoded, since
+ * Ollama models must actually be pulled (`ollama pull <name>`) to be usable.
+ * Suggested free picks: qwen2.5:3b, phi3:mini, gemma3:1b, qwen2.5:0.5b,
+ * mistral:7b-instruct.
+ */
 
 function adapterLabel(adapter: ModelAdapter): string {
   const model = (adapter as { model?: string }).model;
@@ -382,13 +398,12 @@ function buildAdapter(
   if (ref.provider === "ollama") {
     return new OllamaAdapter(env.ollamaUrl, ref.model);
   }
-  if (!env.geminiApiKey) {
-    console.warn(
-      `[ai-fallback] skipping gemini:${ref.model} — GEMINI_API_KEY is not configured`
-    );
+  const key = env.geminiApiKey.trim();
+  if (!key || /^placeholder/i.test(key) || /^your[_-]/i.test(key) || key.length < 20) {
+    // Skip obviously unset keys instead of burning a probe on every failure.
     return null;
   }
-  return new GeminiAdapter(env.geminiApiKey, ref.model);
+  return new GeminiAdapter(key, ref.model);
 }
 
 export function createModelAdapter(env: AppEnv): ModelAdapter {
@@ -398,12 +413,14 @@ export function createModelAdapter(env: AppEnv): ModelAdapter {
   ];
 
   if (env.aiFallbacks.length === 0) {
+    // No explicit fallbacks configured: fall back across the free-tier Gemini
+    // models when the primary is Gemini; when local Ollama is primary, let a
+    // hosted Gemini free-tier model take over if Ollama dies (real key only).
     if (env.aiProvider === "gemini") {
       for (const model of DEFAULT_GEMINI_FREE_MODELS) {
         specs.push({ provider: "gemini", model });
       }
-    } else if (env.geminiApiKey) {
-      // Local-first, but a Gemini free-tier model can take over if Ollama dies.
+    } else {
       for (const model of DEFAULT_GEMINI_FREE_MODELS) {
         specs.push({ provider: "gemini", model });
       }

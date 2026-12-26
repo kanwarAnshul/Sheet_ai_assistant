@@ -14,7 +14,9 @@
   "dependencies": {
     "@sheetagent/shared": "*",
     "@supabase/supabase-js": "^2.49.1",
+    "@types/compression": "^1.8.1",
     "bullmq": "^6.9.2",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "exceljs": "^4.4.0",

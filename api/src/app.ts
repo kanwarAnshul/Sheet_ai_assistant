@@ -1,3 +1,4 @@
+import compression from "compression";
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { createModelAdapter, type ModelAdapter } from "./agent/adapter";
@@ -71,6 +72,8 @@ export function createApp(deps: {
       credentials: true,
     })
   );
+  // Compress large responses (preview tables, exports, SSE-compatible JSON)
+  app.use(compression({ threshold: 1024 }));
   app.use(express.json({ limit: "2mb" }));
 
   // Public health check (reveals no secrets or user data)
