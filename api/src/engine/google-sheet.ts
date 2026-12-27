@@ -165,7 +165,7 @@ async function fetchAllowlisted(
       const chunks: Buffer[] = [];
       let total = 0;
       if (res.body) {
-        for await (const chunk of res.body as AsyncIterable<Uint8Array>) {
+        for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
           total += chunk.byteLength;
           if (total > maxBytes) {
             await res.body.cancel().catch(() => undefined);
