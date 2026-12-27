@@ -10,6 +10,7 @@ const monorepoRoot =
     : path.join(process.cwd(), "..");
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   transpilePackages: ["@sheetagent/shared"],
   outputFileTracingRoot: monorepoRoot,
 };
