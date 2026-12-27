@@ -8,7 +8,7 @@ import type {
   WorkflowRecord,
 } from "@sheetagent/shared";
 import { HttpError } from "../lib/errors";
-import type { AppEnv } from "../lib/env";
+import type { AppEnv, AiProvider } from "../lib/env";
 import type { DataStore, StoredVersion } from "../lib/supabase";
 
 export const ALICE_ID = "11111111-1111-4111-8111-111111111111";
@@ -26,11 +26,22 @@ export function makeTestEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     maxFileSizeBytes: 10 * 1024 * 1024,
     maxRows: 50_000,
     rateLimitPerMinute: 120,
-    aiProvider: "gemini",
+    aiProvider: "gemini" as AiProvider,
     aiModel: "gemini-3.5-flash-lite",
     aiFallbacks: [],
     geminiApiKey: "",
     ollamaUrl: "http://localhost:11434",
+    groqUrl: "https://api.groq.com/openai/v1",
+    groqApiKey: "",
+    openrouterUrl: "https://openrouter.ai/api/v1",
+    openrouterApiKey: "",
+    cloudflareUrl: "https://api.cloudflare.com/client/v4",
+    cloudflareApiToken: "",
+    cloudflareAccountId: "",
+    nimUrl: "https://integrate.api.nvidia.com/v1",
+    nimApiKey: "",
+    hfUrl: "https://router.huggingface.co/v1",
+    hfApiToken: "",
     agentRunTimeoutMs: 90_000,
     redisUrl: "",
     workerConcurrency: 2,

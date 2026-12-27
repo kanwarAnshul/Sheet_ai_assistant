@@ -27,8 +27,10 @@ export interface ModelTurnResponse {
   toolCall?: { name: string; args: unknown };
 }
 
+export type AiAdapterName = "gemini" | "ollama" | "groq" | "openrouter" | "cloudflare" | "nim" | "hf";
+
 export interface ModelAdapter {
-  readonly provider: "gemini" | "ollama" | "mock";
+  readonly provider: AiAdapterName;
   readonly isHosted: boolean;
   nextStep(req: ModelTurnRequest): Promise<ModelTurnResponse>;
 }
@@ -248,6 +250,193 @@ export class OllamaAdapter implements ModelAdapter {
   }
 }
 
+/**
+ * OpenAI-compatible chat adapter base for Groq/OpenRouter/NIM/HF.
+ */
+abstract class OpenAiCompatAdapter implements ModelAdapter {
+  public abstract readonly provider: AiAdapterName;
+  public readonly isHosted = true;
+  protected abstract readonly label: string;
+
+  constructor(
+    protected readonly baseUrl: string,
+    protected readonly apiKey: string,
+    public readonly model: string,
+    protected readonly extraHeaders: Record<string, string> = {}
+  ) {}
+
+  async nextStep(req: ModelTurnRequest): Promise<ModelTurnResponse> {
+    try {
+      const messages = [
+        { role: "system", content: req.systemPrompt },
+        ...req.messages.map((msg) => {
+          if (msg.role === "user") return { role: "user", content: msg.content };
+          if (msg.role === "assistant") {
+            return {
+              role: "assistant",
+              content: msg.content ?? "",
+              ...(msg.toolCall
+                ? { tool_calls: [{ function: { name: msg.toolCall.name, arguments: msg.toolCall.args ?? {} } }] }
+                : {}),
+            };
+          }
+          return { role: "tool", name: msg.name, content: JSON.stringify(msg.result) };
+        }),
+      ];
+
+      const res = await fetch(`${this.baseUrl.replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
+          ...this.extraHeaders,
+        },
+        signal: req.signal,
+        body: JSON.stringify({
+          model: this.model,
+          messages,
+          tools: req.tools.map((t) => ({
+            type: "function",
+            function: { name: t.name, description: t.description, parameters: t.parameters },
+          })),
+          tool_choice: "auto",
+          temperature: 0.1,
+          stream: false,
+        }),
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new HttpError(
+          502,
+          `${this.label} API returned ${res.status}: ${text.slice(0, 300)}`,
+          "AI_PROVIDER_ERROR"
+        );
+      }
+
+      const data = (await res.json()) as {
+        choices?: Array<{
+          message?: { content?: string; tool_calls?: Array<{ function?: { name: string; arguments?: unknown } }> };
+        }>;
+      };
+
+      const msg = data.choices?.[0]?.message;
+      const call = msg?.tool_calls?.[0]?.function;
+      if (call?.name) {
+        let args = call.arguments ?? {};
+        if (typeof args === "string") {
+          try { args = JSON.parse(args); } catch { args = {}; }
+        }
+        return { toolCall: { name: call.name, args } };
+      }
+      return { text: msg?.content?.trim() };
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      if (isAbortError(err, req.signal)) throw err;
+      throw new HttpError(
+        502,
+        `${this.label} network/error: ${err instanceof Error ? err.message.slice(0, 200) : "unknown error"}`,
+        "AI_PROVIDER_ERROR"
+      );
+    }
+  }
+}
+
+export class GroqAdapter extends OpenAiCompatAdapter {
+  public readonly provider = "groq" as const;
+  protected readonly label = "Groq";
+}
+
+export class OpenRouterAdapter extends OpenAiCompatAdapter {
+  public readonly provider = "openrouter" as const;
+  protected readonly label = "OpenRouter";
+}
+
+export class NimAdapter extends OpenAiCompatAdapter {
+  public readonly provider = "nim" as const;
+  protected readonly label = "NVIDIA NIM";
+}
+
+export class HfAdapter extends OpenAiCompatAdapter {
+  public readonly provider = "hf" as const;
+  protected readonly label = "Hugging Face";
+}
+
+export class CloudflareAdapter implements ModelAdapter {
+  public readonly provider = "cloudflare" as const;
+  public readonly isHosted = true;
+
+  constructor(
+    private readonly baseUrl: string,
+    private readonly accountId: string,
+    private readonly apiToken: string,
+    public readonly model: string
+  ) {}
+
+  async nextStep(req: ModelTurnRequest): Promise<ModelTurnResponse> {
+    try {
+      const messages = [
+        { role: "system", content: req.systemPrompt },
+        ...req.messages.map((msg) => {
+          if (msg.role === "user") return { role: "user", content: msg.content };
+          if (msg.role === "assistant") {
+            return {
+              role: "assistant",
+              content: msg.content ?? "",
+              ...(msg.toolCall
+                ? { tool_calls: [{ function: { name: msg.toolCall.name, arguments: msg.toolCall.args ?? {} } }] }
+                : {}),
+            };
+          }
+          return { role: "tool", name: msg.name, content: JSON.stringify(msg.result) };
+        }),
+      ];
+
+      const res = await fetch(`${this.baseUrl.replace(/\/$/, "")}/accounts/${this.accountId}/ai/run/${this.model}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiToken}`,
+        },
+        signal: req.signal,
+        body: JSON.stringify({
+          messages,
+          ...(req.tools.length > 0
+            ? { tools: req.tools.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters })) }
+            : {}),
+        }),
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new HttpError(
+          502,
+          `Cloudflare Workers AI returned ${res.status}: ${text.slice(0, 300)}`,
+          "AI_PROVIDER_ERROR"
+        );
+      }
+
+      const data = (await res.json()) as {
+        result?: { response?: string; tool_calls?: Array<{ name: string; arguments?: unknown }> };
+      };
+
+      const result = data.result;
+      if (result?.tool_calls?.[0]) {
+        return { toolCall: { name: result.tool_calls[0].name, args: result.tool_calls[0].arguments ?? {} } };
+      }
+      return { text: result?.response?.trim() };
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      if (isAbortError(err, req.signal)) throw err;
+      throw new HttpError(
+        502,
+        `Cloudflare network/error: ${err instanceof Error ? err.message.slice(0, 200) : "unknown error"}`,
+        "AI_PROVIDER_ERROR"
+      );
+    }
+  }
+}
+
 const DEFAULT_COOLDOWN_MS = 60_000;
 
 /**
@@ -256,13 +445,13 @@ const DEFAULT_COOLDOWN_MS = 60_000;
  * users on the free plan never hit a wall; each model has its own quota.
  */
 export const DEFAULT_GEMINI_FREE_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-3-flash-preview",
   "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
   "gemini-2.5-pro",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-1.5-flash-8b",
-  "gemini-1.5-flash",
 ] as const;
 
 /**
@@ -393,21 +582,50 @@ export class FallbackModelAdapter implements ModelAdapter {
 
 function buildAdapter(
   env: AppEnv,
-  ref: { provider: "gemini" | "ollama"; model: string }
+  ref: { provider: AiAdapterName; model: string }
 ): ModelAdapter | null {
   if (ref.provider === "ollama") {
     return new OllamaAdapter(env.ollamaUrl, ref.model);
   }
-  const key = env.geminiApiKey.trim();
-  if (!key || /^placeholder/i.test(key) || /^your[_-]/i.test(key) || key.length < 20) {
-    // Skip obviously unset keys instead of burning a probe on every failure.
-    return null;
+  if (ref.provider === "gemini") {
+    const key = env.geminiApiKey.trim();
+    if (!key || /^placeholder/i.test(key) || /^your[_-]/i.test(key) || key.length < 20) {
+      // Skip obviously unset keys instead of burning a probe on every failure.
+      return null;
+    }
+    return new GeminiAdapter(key, ref.model);
   }
-  return new GeminiAdapter(key, ref.model);
+  if (ref.provider === "groq") {
+    const key = env.groqApiKey.trim();
+    if (!key || /^placeholder/i.test(key) || key.length < 10) return null;
+    return new GroqAdapter(env.groqUrl, key, ref.model);
+  }
+  if (ref.provider === "openrouter") {
+    const key = env.openrouterApiKey.trim();
+    if (!key || /^placeholder/i.test(key) || key.length < 10) return null;
+    return new OpenRouterAdapter(env.openrouterUrl, key, ref.model);
+  }
+  if (ref.provider === "cloudflare") {
+    const token = env.cloudflareApiToken.trim();
+    const accountId = env.cloudflareAccountId.trim();
+    if (!token || !accountId || /^placeholder/i.test(token)) return null;
+    return new CloudflareAdapter(env.cloudflareUrl, accountId, token, ref.model);
+  }
+  if (ref.provider === "nim") {
+    const key = env.nimApiKey.trim();
+    if (!key || /^placeholder/i.test(key) || key.length < 10) return null;
+    return new NimAdapter(env.nimUrl, key, ref.model);
+  }
+  if (ref.provider === "hf") {
+    const key = env.hfApiToken.trim();
+    if (!key || /^placeholder/i.test(key) || key.length < 10) return null;
+    return new HfAdapter(env.hfUrl, key, ref.model);
+  }
+  return null;
 }
 
 export function createModelAdapter(env: AppEnv): ModelAdapter {
-  const specs: Array<{ provider: "gemini" | "ollama"; model: string }> = [
+  const specs: Array<{ provider: AiAdapterName; model: string }> = [
     { provider: env.aiProvider, model: env.aiModel },
     ...env.aiFallbacks,
   ];
@@ -438,8 +656,13 @@ export function createModelAdapter(env: AppEnv): ModelAdapter {
   }
 
   if (adapters.length === 0) {
-    // Preserve the original explicit configuration error for the primary.
-    return new GeminiAdapter(env.geminiApiKey, env.aiModel);
+    // No valid adapter could be built (missing/placeholder keys). Fail fast
+    // with a clear AI_CONFIG_ERROR instead of a misleading Gemini error.
+    throw new HttpError(
+      500,
+      "No AI model adapter could be created. Check that API keys are set (or remove the corresponding fallback entries).",
+      "AI_CONFIG_ERROR"
+    );
   }
   if (adapters.length === 1) {
     return adapters[0];

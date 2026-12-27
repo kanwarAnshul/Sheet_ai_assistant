@@ -5,8 +5,9 @@
 #
 # Services: gateway (nginx LB) -> web (stateless) + api (stateless replicas)
 #           worker (agent execution via Redis queue) + redis (state/queues)
-# Data/auth/files stay in Supabase free tier; AI is Gemini free tier and/or
-# a host Ollama instance (host.docker.internal). All state that must survive
+# Data/auth/files stay in Supabase free tier; AI is a local Ollama instance
+# (host.docker.internal) with free-tier hosted fallbacks (Gemini, OpenRouter,
+# Cloudflare Workers AI, NVIDIA NIM, Hugging Face). All state that must survive
 # an instance restart lives in Redis/Postgres/Storage — never in-process.
 services:
   redis:
