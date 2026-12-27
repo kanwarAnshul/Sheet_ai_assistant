@@ -3,6 +3,11 @@
 #   docker compose up --build
 #   docker compose up --build --scale api=3 --scale worker=2
 #
+# After CD publishes images to GHCR (ghcr.io/<owner>/Sheet_ai_assistant-api),
+# deploy them with: API_IMAGE=ghcr.io/<owner>/Sheet_ai_assistant-api:latest
+#                    WEB_IMAGE=ghcr.io/<owner>/Sheet_ai_assistant-web:latest
+#                    docker compose up -d
+#
 # Services: gateway (nginx LB) -> web (stateless) + api (stateless replicas)
 #           worker (agent execution via Redis queue) + redis (state/queues)
 # Data/auth/files stay in Supabase free tier; AI is a local Ollama instance
@@ -31,6 +36,7 @@ services:
     build:
       context: .
       dockerfile: api/Dockerfile
+    image: ${API_IMAGE:-sheetagent-api:local}
     env_file:
       - .env
     environment:
@@ -69,6 +75,7 @@ services:
     build:
       context: .
       dockerfile: api/Dockerfile
+    image: ${API_IMAGE:-sheetagent-api:local}
     command: ["node", "dist/worker.js"]
     env_file:
       - .env
@@ -104,6 +111,7 @@ services:
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api}
+    image: ${WEB_IMAGE:-sheetagent-web:local}
     expose:
       - "3000"
     healthcheck:

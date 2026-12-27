@@ -25,6 +25,7 @@ Supabase (free): Postgres + Auth + Storage      AI: Gemini free tier and/or loca
 - **Local dev unchanged**: without `REDIS_URL`, everything runs in-process (single API process, synchronous tasks) — `npm run dev:api` / `dev:web`.
 - **Docker**: `docker compose up --build` → app at `http://localhost:8080` (gateway), images run as non-root with healthchecks. Ollama mode reaches your host Ollama via `host.docker.internal`.
 - **CI**: `.github/workflows/ci.yml` runs typecheck, tests, build, and Docker image builds on every push/PR (free on GitHub-hosted runners).
+- **CD**: `.github/workflows/cd.yml` publishes the API and web images to GitHub Container Registry (`ghcr.io/<owner>/Sheet_ai_assistant-api`, `ghcr.io/<owner>/Sheet_ai_assistant-web`) on push to `main`. Set the `NEXT_PUBLIC_*` values as repo variables to bake them into the web image.
 - **Free-tier ceilings (honest limits)**: Supabase free pauses idle projects and caps DB/egress; Gemini free quota is per-model/day (the fallback chain absorbs this); a single host's CPU/RAM bounds Ollama concurrency (`WORKER_CONCURRENCY`). Scaling beyond one host means moving the same images to any free/cheap container host — no code changes needed.
 
 ## Security & Guardrails
