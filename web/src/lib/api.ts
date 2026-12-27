@@ -115,6 +115,22 @@ export async function uploadSpreadsheet(file: File): Promise<{
   });
 }
 
+export async function importGoogleSheet(input: {
+  googleSheetUrl: string;
+  name?: string;
+}): Promise<{
+  file: FileSummary;
+  version: number;
+  sheets: SheetMeta[];
+  warnings: string[];
+  source: "google_sheet";
+}> {
+  return requestJson("/files", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export async function createBlankSpreadsheet(input: CreateBlankFileInput): Promise<{
   file: FileSummary;
   version: number;

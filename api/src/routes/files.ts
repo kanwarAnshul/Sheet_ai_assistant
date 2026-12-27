@@ -6,6 +6,7 @@ import {
   createBlankFileSchema,
   exportFormatSchema,
   fileIdParamSchema,
+  importGoogleSheetSchema,
   previewQuerySchema,
   restoreVersionSchema,
 } from "@sheetagent/shared";
@@ -15,6 +16,7 @@ import {
   exportWorkbookToXlsx,
 } from "../engine/export";
 import { evaluateSheetFormulasInPlace } from "../engine/formula";
+import { fetchGoogleSheet, parseGoogleSheetUrl } from "../engine/google-sheet";
 import {
   createBlankWorkbookBuffer,
   getAllowedExtension,
@@ -48,7 +50,8 @@ export function createFilesRouter(store: DataStore, env: AppEnv) {
     }
   });
 
-  // POST /files - upload a .xlsx/.csv file OR create a new blank .xlsx sheet (JSON body)
+  // POST /files - upload a .xlsx/.csv file, import a public Google Sheet link,
+  // or create a new blank .xlsx sheet (JSON body)
   router.post(
     "/",
     (req, res, next) => {
@@ -110,6 +113,63 @@ export function createFilesRouter(store: DataStore, env: AppEnv) {
             version: version.number,
             sheets: getSheetMeta(parsed),
             warnings: parsed.warnings,
+          });
+          return;
+        }
+
+        // JSON request: import a public Google Sheet by link
+        if (req.body && typeof req.body === "object" && "googleSheetUrl" in req.body) {
+          const parsedInput = importGoogleSheetSchema.safeParse(req.body);
+          if (!parsedInput.success) {
+            throw new HttpError(
+              400,
+              "Enter a valid Google Sheet link.",
+              "VALIDATION_ERROR",
+              parsedInput.error.flatten()
+            );
+          }
+
+          const ref = parseGoogleSheetUrl(parsedInput.data.googleSheetUrl);
+          const imported = await fetchGoogleSheet(ref, { maxBytes: env.maxFileSizeBytes });
+
+          const rawName =
+            parsedInput.data.name ||
+            imported.suggestedName ||
+            `Google Sheet ${ref.spreadsheetId.slice(0, 8)}`;
+          const ext = imported.format === ".csv" ? ".csv" : ".xlsx";
+          const baseName = sanitizeFilename(rawName).replace(/\.(xlsx|csv)$/i, "");
+          const safeName = `${baseName || "Google Sheet"}${ext}`;
+
+          const parsed = await parseSpreadsheetBuffer({
+            buffer: imported.buffer,
+            filename: safeName,
+            maxRows: env.maxRows,
+            maxFileSizeBytes: env.maxFileSizeBytes,
+          });
+
+          const objectKey = `${userId}/${crypto.randomUUID()}/v1${ext}`;
+          const contentType =
+            ext === ".csv"
+              ? "text/csv"
+              : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+          const { file, version } = await store.createFileWithVersion({
+            ownerId: userId,
+            name: safeName,
+            storagePath: objectKey,
+            buffer: imported.buffer,
+            contentType,
+          });
+
+          res.status(201).json({
+            file,
+            version: version.number,
+            sheets: getSheetMeta(parsed),
+            warnings: [
+              ...parsed.warnings,
+              "Imported from a public Google Sheet. Changes are saved as new SheetAgent versions and do not write back to Google Sheets.",
+            ],
+            source: "google_sheet",
           });
           return;
         }

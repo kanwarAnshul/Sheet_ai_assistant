@@ -69,6 +69,38 @@ export default function WorkspacePage() {
     }
   }, [fileId, loadPreview]);
 
+  // When a task is started right after importing a Google Sheet link, show and
+  // poll it so the user lands directly on the agent's progress and review screen.
+  useEffect(() => {
+    if (!fileId) return;
+    const taskId = new URLSearchParams(window.location.search).get("task");
+    if (!taskId) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        let current = await fetchTask(taskId);
+        if (cancelled) return;
+        setAgentTask(current);
+        const deadline = Date.now() + 15 * 60 * 1000;
+        while (current.task.status === "running" && Date.now() < deadline && !cancelled) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          try {
+            current = await fetchTask(taskId);
+          } catch {
+            continue;
+          }
+          if (!cancelled) setAgentTask(current);
+        }
+      } catch {
+        // The task may not exist yet in scaled mode; the user can start a new one.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fileId]);
+
   function handleSelectSheet(sheetName: string) {
     loadPreview(sheetName, 1);
   }

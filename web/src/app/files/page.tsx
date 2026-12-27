@@ -10,7 +10,9 @@ import {
   createBlankSpreadsheet,
   deleteFileById,
   fetchCurrentUser,
+  importGoogleSheet,
   listFiles,
+  startTask,
   uploadSpreadsheet,
 } from "@/lib/api";
 
@@ -20,9 +22,14 @@ export default function FilesPage() {
   const [files, setFiles] = useState<FileSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [importingSheet, setImportingSheet] = useState(false);
   const [creatingBlank, setCreatingBlank] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+
+  const [sheetUrl, setSheetUrl] = useState("");
+  const [sheetName, setSheetName] = useState("");
+  const [sheetPrompt, setSheetPrompt] = useState("");
 
   const [blankName, setBlankName] = useState("");
   const [blankColumns, setBlankColumns] = useState("Name, Email, Status");
@@ -67,6 +74,41 @@ export default function FilesPage() {
       setError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleImportGoogleSheet(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const url = sheetUrl.trim();
+    if (!url) return;
+
+    setError(null);
+    setWarnings([]);
+    setImportingSheet(true);
+
+    try {
+      const result = await importGoogleSheet({
+        googleSheetUrl: url,
+        ...(sheetName.trim() ? { name: sheetName.trim() } : {}),
+      });
+      if (result.warnings.length > 0) {
+        setWarnings(result.warnings);
+      }
+      setSheetUrl("");
+      setSheetName("");
+
+      const prompt = sheetPrompt.trim();
+      setSheetPrompt("");
+      if (prompt) {
+        const task = await startTask(result.file.id, prompt);
+        router.push(`/workspace/${result.file.id}?task=${encodeURIComponent(task.task.id)}`);
+      } else {
+        router.push(`/workspace/${result.file.id}`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not import Google Sheet.");
+    } finally {
+      setImportingSheet(false);
     }
   }
 
@@ -120,7 +162,7 @@ export default function FilesPage() {
               Your spreadsheets
             </h1>
             <p className="mt-1 text-sm text-[#567268]">
-              Upload `.xlsx` or `.csv` files (up to 10 MB, 50,000 rows). Originals are never overwritten.
+              Paste a Google Sheet link or upload `.xlsx` / `.csv` (up to 10 MB, 50,000 rows). Originals are never overwritten.
             </p>
           </div>
 
@@ -154,6 +196,62 @@ export default function FilesPage() {
             </ul>
           </div>
         ) : null}
+
+        <section className="rounded-lg border border-[#b7dccb] bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-[#16322a]">Import from Google Sheets</h2>
+              <p className="mt-1 text-xs text-[#567268]">
+                Paste a shared Google Sheet link and ask SheetAgent to work on it right away.
+              </p>
+            </div>
+            <span className="rounded-full bg-[#edf8f3] px-2.5 py-1 text-[11px] font-medium text-[#1f6f56]">
+              All tabs imported
+            </span>
+          </div>
+
+          <form onSubmit={handleImportGoogleSheet} className="mt-4 space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              <input
+                type="text"
+                inputMode="url"
+                required
+                value={sheetUrl}
+                onChange={(e) => setSheetUrl(e.target.value)}
+                placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+                aria-label="Google Sheet link"
+                className="rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc] sm:col-span-8"
+              />
+              <input
+                type="text"
+                value={sheetName}
+                onChange={(e) => setSheetName(e.target.value)}
+                placeholder="File name (optional)"
+                aria-label="Imported file name"
+                className="rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc] sm:col-span-2"
+              />
+              <button
+                type="submit"
+                disabled={importingSheet}
+                className="rounded-md bg-[#1f8f6a] px-4 py-2 text-sm font-medium text-white hover:bg-[#167557] disabled:opacity-50 sm:col-span-2"
+              >
+                {importingSheet ? "Importing..." : "Import sheet"}
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={sheetPrompt}
+              onChange={(e) => setSheetPrompt(e.target.value)}
+              placeholder="Optional first prompt (e.g. Remove duplicates and summarize sales by region)"
+              aria-label="Optional first prompt"
+              className="w-full rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
+            />
+            <p className="text-xs text-[#6a857c]">
+              Make sure the sheet is set to <span className="font-medium text-[#3f5f55]">Anyone with the link → Viewer</span> in Google Sheets. Imports are read-only copies; edits stay in SheetAgent as versioned snapshots.
+            </p>
+          </form>
+        </section>
 
         <section className="rounded-lg border border-[#dbeae3] bg-white p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-[#16322a]">New blank sheet</h2>
@@ -191,7 +289,7 @@ export default function FilesPage() {
             <div className="p-8 text-center text-sm text-[#6a857c]">Loading files...</div>
           ) : files.length === 0 ? (
             <div className="p-10 text-center text-sm text-[#6a857c]">
-              No files yet. Upload an `.xlsx` or `.csv` file or create a blank sheet above.
+              No files yet. Paste a Google Sheet link, upload an `.xlsx` / `.csv` file, or create a blank sheet above.
             </div>
           ) : (
             <ul className="divide-y divide-[#e3ece8]">

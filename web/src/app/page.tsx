@@ -50,7 +50,7 @@ const features = [
   },
   {
     title: "Built for real files",
-    desc: "Upload XLSX/CSV files, preview sheets, run tasks, and export results your team can use.",
+    desc: "Paste a Google Sheet link or upload XLSX/CSV files, preview sheets, run tasks, and export results your team can use.",
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M9 13h6M9 17h6" strokeLinecap="round" />
@@ -272,11 +272,11 @@ export default function HomePage() {
             <p className="section-label">How it works</p>
             <h2 className="section-title mt-3">Three steps. Zero guesswork.</h2>
             <p className="section-subtitle mt-4">
-              Upload a file, describe what you need, and review the result before it’s saved.
+              Paste a Google Sheet link or upload a file, describe what you need, and review the result before it’s saved.
             </p>
             <div className="mt-9 space-y-6">
               {[
-                { n: "01", t: "Upload your spreadsheet", d: "Drop in an XLSX or CSV file. SheetAgent previews your data instantly." },
+                { n: "01", t: "Bring your spreadsheet", d: "Drop in an XLSX or CSV file or paste a shared Google Sheet link. SheetAgent previews your data instantly." },
                 { n: "02", t: "Describe the task", d: "Tell the AI what to do in plain English — clean, transform, or analyze." },
                 { n: "03", t: "Review and apply", d: "See exactly what changed, then approve to save a new version safely." },
               ].map((s) => (
@@ -380,7 +380,7 @@ export default function HomePage() {
             </p>
             <ul className="mt-7 space-y-3.5 text-sm font-medium text-[#3f5e55]">
               {[
-                "Upload your own XLSX/CSV file",
+                "Paste a Google Sheet link or upload your own XLSX/CSV file",
                 "Ask for cleaning, transforms, or analysis",
                 "Preview every change before saving",
                 "Export the finished file when ready",
@@ -478,7 +478,7 @@ export default function HomePage() {
               Turn messy spreadsheets into clean, useful data.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#d9eee6]">
-              Sign up, upload a file, and let SheetAgent do the heavy lifting — with you in control.
+              Sign up, paste a Google Sheet link or upload a file, and let SheetAgent do the heavy lifting — with you in control.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link href="/signup" className="inline-flex items-center rounded-xl bg-white px-6 py-3 text-sm font-bold text-[#1a5f4a] shadow-sm hover:bg-[#f2faf7] hover:-translate-y-0.5">

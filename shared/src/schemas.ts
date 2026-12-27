@@ -19,6 +19,20 @@ export const signUpSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(128),
 });
 
+export const importGoogleSheetSchema = z.object({
+  googleSheetUrl: z
+    .string()
+    .trim()
+    .min(1, "Google Sheet link is required")
+    .max(2048, "Google Sheet link is too long"),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120, "File name must be 120 characters or fewer")
+    .optional(),
+});
+
 export const createBlankFileSchema = z.object({
   name: z
     .string()
