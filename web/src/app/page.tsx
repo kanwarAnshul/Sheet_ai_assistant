@@ -140,7 +140,7 @@ export default function HomePage() {
 
           {/* Product preview */}
           <div className="relative">
-            <div className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-gradient-to-tr from-[#d8efe4]/70 via-transparent to-[#e8f6ef]/80 blur-2xl" />
+            <div className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-linear-to-tr from-[#d8efe4]/70 via-transparent to-[#e8f6ef]/80 blur-2xl" />
             <div className="card relative overflow-hidden !rounded-2xl p-2.5 shadow-[0_24px_60px_rgba(22,50,42,0.12)] sm:p-3">
               <div className="overflow-hidden rounded-xl border border-[#dce8e2] bg-white">
                 <div className="flex items-center justify-between border-b border-[#e6efea] bg-[#f9fcfb] px-4 py-3">
@@ -345,7 +345,7 @@ export default function HomePage() {
         <div className="mt-11 grid gap-6 lg:grid-cols-3">
           {examples.map((ex) => (
             <article key={ex.title} className="card card-hover overflow-hidden">
-              <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-[#d9efe4] via-[#eaf6f0] to-[#cfe7db]">
+              <div className="relative aspect-[16/10] overflow-hidden bg-linear-to-br from-[#d9efe4] via-[#eaf6f0] to-[#cfe7db]">
                 <img
                   src={ex.image}
                   alt={ex.alt}
@@ -469,7 +469,7 @@ export default function HomePage() {
 
       {/* Final CTA */}
       <section className="px-4 pb-20 sm:px-6">
-        <div className="soft-grid relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f7c5e] via-[#1b6e54] to-[#145944] px-6 py-14 text-center text-white shadow-[0_24px_60px_rgba(20,89,68,0.25)] sm:px-12">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-linear-to-br from-[#1f7c5e] via-[#1b6e54] to-[#145944] px-6 py-14 text-center text-white shadow-[0_24px_60px_rgba(20,89,68,0.25)] sm:px-12">
           <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-[#8ad4b4]/20 blur-3xl" />
           <div className="relative">
