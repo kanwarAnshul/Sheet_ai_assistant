@@ -6,7 +6,7 @@ COPY package.json ./
 COPY shared/package.json ./shared/
 COPY api/package.json ./api/
 
-RUN npm install --workspace=@sheetagent/shared --workspace=@sheetagent/api
+RUN npm install --legacy-peer-deps
 
 COPY shared ./shared
 COPY api ./api
