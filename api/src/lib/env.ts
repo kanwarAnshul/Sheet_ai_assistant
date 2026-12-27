@@ -11,7 +11,8 @@ export type AiProvider =
   | "openrouter"
   | "cloudflare"
   | "nim"
-  | "hf";
+  | "hf"
+  | "muse";
 
 export interface AiModelRef {
   provider: AiProvider;
@@ -46,6 +47,8 @@ export interface AppEnv {
   nimApiKey: string;
   hfUrl: string;
   hfApiToken: string;
+  museUrl: string;
+  museApiKey: string;
   /** e.g. redis://redis:6379/0 — enables the queued multi-instance mode. Empty = in-process local mode. */
   redisUrl: string;
   workerConcurrency: number;
@@ -63,6 +66,7 @@ export function parseAiFallbacks(value: string | undefined): AiModelRef[] {
     "cloudflare",
     "nim",
     "hf",
+    "muse",
   ];
   for (const entry of value.split(",")) {
     const trimmed = entry.trim();
@@ -112,6 +116,8 @@ export function loadEnv(): AppEnv {
     nimApiKey: process.env.NIM_API_KEY || "",
     hfUrl: process.env.HF_URL || "https://router.huggingface.co/v1",
     hfApiToken: process.env.HF_API_TOKEN || "",
+    museUrl: process.env.MUSE_URL || "",
+    museApiKey: process.env.MUSE_API_KEY || "",
     redisUrl: process.env.REDIS_URL || "",
     workerConcurrency: parsePositiveInt(process.env.WORKER_CONCURRENCY, 2),
   };

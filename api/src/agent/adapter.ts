@@ -27,7 +27,7 @@ export interface ModelTurnResponse {
   toolCall?: { name: string; args: unknown };
 }
 
-export type AiAdapterName = "gemini" | "ollama" | "groq" | "openrouter" | "cloudflare" | "nim" | "hf";
+export type AiAdapterName = "gemini" | "ollama" | "groq" | "openrouter" | "cloudflare" | "nim" | "hf" | "muse";
 
 export interface ModelAdapter {
   readonly provider: AiAdapterName;
@@ -295,11 +295,15 @@ abstract class OpenAiCompatAdapter implements ModelAdapter {
         body: JSON.stringify({
           model: this.model,
           messages,
-          tools: req.tools.map((t) => ({
-            type: "function",
-            function: { name: t.name, description: t.description, parameters: t.parameters },
-          })),
-          tool_choice: "auto",
+          ...(req.tools.length > 0
+            ? {
+                tools: req.tools.map((t) => ({
+                  type: "function",
+                  function: { name: t.name, description: t.description, parameters: t.parameters },
+                })),
+                tool_choice: "auto",
+              }
+            : {}),
           temperature: 0.1,
           stream: false,
         }),
@@ -360,6 +364,16 @@ export class NimAdapter extends OpenAiCompatAdapter {
 export class HfAdapter extends OpenAiCompatAdapter {
   public readonly provider = "hf" as const;
   protected readonly label = "Hugging Face";
+}
+
+/**
+ * Muse AI adapter (OpenAI-compatible /chat/completions).
+ * Base URL is configured via MUSE_URL so the LLM_ key is only sent to an
+ * endpoint you explicitly configure; empty MUSE_URL skips this provider.
+ */
+export class MuseAdapter extends OpenAiCompatAdapter {
+  public readonly provider = "muse" as const;
+  protected readonly label = "Muse AI";
 }
 
 export class CloudflareAdapter implements ModelAdapter {
@@ -620,6 +634,13 @@ function buildAdapter(
     const key = env.hfApiToken.trim();
     if (!key || /^placeholder/i.test(key) || key.length < 10) return null;
     return new HfAdapter(env.hfUrl, key, ref.model);
+  }
+  if (ref.provider === "muse") {
+    const url = env.museUrl.trim();
+    const key = env.museApiKey.trim();
+    if (!url || !key || /^placeholder/i.test(key) || /^your[_-]/i.test(key)) return null;
+    // Some Muse/AIPI gateways expect X-API-Key, others Bearer; send both.
+    return new MuseAdapter(url, key, ref.model, { "X-API-Key": key });
   }
   return null;
 }

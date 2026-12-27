@@ -5,6 +5,7 @@ import {
   CloudflareAdapter,
   NimAdapter,
   HfAdapter,
+  MuseAdapter,
   createModelAdapter,
 } from "../agent/adapter";
 import { makeTestEnv } from "./test-store";
@@ -77,6 +78,19 @@ describe("Provider adapters — error boundaries", () => {
       code: "AI_PROVIDER_ERROR",
     });
   });
+
+  it("MuseAdapter throws AI_PROVIDER_ERROR on 429 quota", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      text: async () => "rate limit exceeded",
+    }) as unknown as typeof fetch;
+    const adapter = new MuseAdapter("https://muse.example/v1", "LLM_test_key", "default");
+    await expect(adapter.nextStep(mockRequest)).rejects.toMatchObject({
+      status: 502,
+      code: "AI_PROVIDER_ERROR",
+    });
+  });
 });
 
 describe("createModelAdapter — provider wiring (no network calls)", () => {
@@ -144,6 +158,34 @@ describe("createModelAdapter — provider wiring (no network calls)", () => {
     );
     expect(adapter).toBeInstanceOf(HfAdapter);
     expect((adapter as HfAdapter).provider).toBe("hf");
+  });
+
+  it("builds a Muse adapter when base URL and key are provided", () => {
+    const adapter = createModelAdapter(
+      makeTestEnv({
+        aiProvider: "muse",
+        aiModel: "default",
+        aiFallbacks: [],
+        museUrl: "https://muse.example/v1",
+        museApiKey: "LLM_12345_secret",
+      })
+    );
+    expect(adapter).toBeInstanceOf(MuseAdapter);
+    expect((adapter as MuseAdapter).provider).toBe("muse");
+  });
+
+  it("skips Muse when MUSE_URL is empty so the key is never sent anywhere", () => {
+    expect(() =>
+      createModelAdapter(
+        makeTestEnv({
+          aiProvider: "muse",
+          aiModel: "default",
+          aiFallbacks: [],
+          museUrl: "",
+          museApiKey: "LLM_12345_secret",
+        })
+      )
+    ).toThrow(HttpError);
   });
 
   it("skips providers with placeholder keys and fails with AI_CONFIG_ERROR", () => {

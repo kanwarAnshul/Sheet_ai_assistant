@@ -42,6 +42,8 @@ export function makeTestEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     nimApiKey: "",
     hfUrl: "https://router.huggingface.co/v1",
     hfApiToken: "",
+    museUrl: "",
+    museApiKey: "",
     agentRunTimeoutMs: 90_000,
     redisUrl: "",
     workerConcurrency: 2,
