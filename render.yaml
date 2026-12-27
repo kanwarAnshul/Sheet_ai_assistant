@@ -1,0 +1,89 @@
+﻿services:
+  # API (web) â€” receives HTTP traffic. Uses Redis queue when REDIS_URL is set.
+  # This service runs API + worker in one free web instance (Render free tier
+  # does not include background workers). The worker requires REDIS_URL; if you
+  # deploy without Redis, remove "node dist/worker.js &" and the API will run
+  # agent tasks inline (LocalTaskRunner).
+  - type: web
+    name: sheetagent-api
+    runtime: docker
+    plan: free
+    region: oregon
+    repo: https://github.com/kanwarAnshul/Sheet_ai_assistant
+    branch: main
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    dockerCommand: node dist/index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: CORS_ORIGIN
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: WORKER_CONCURRENCY
+        value: "2"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: sheetagent-files
+      - key: AI_PROVIDER
+        value: gemini
+      - key: AI_MODEL
+        value: gemini-2.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: NIM_API_KEY
+        sync: false
+      - key: HF_API_TOKEN
+        sync: false
+      - key: MUSE_URL
+        sync: false
+      - key: MUSE_API_KEY
+        sync: false
+      - key: AGENT_RUN_TIMEOUT_MS
+        value: "600000"
+      - key: AI_FALLBACKS
+        sync: false
+      - key: MAX_FILE_SIZE_MB
+        value: "10"
+      - key: MAX_ROWS
+        value: "50000"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: INITIAL_ADMIN_EMAIL
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: INITIAL_ADMIN_USER_ID
+        sync: false
+
+  # Optional separate worker (requires a paid Render instance type).
+  # If you use the combined dockerCommand above, do NOT enable this service.
+  # - type: worker
+  #   name: sheetagent-worker
+  #   runtime: docker
+  #   plan: starter
+  #   region: oregon
+  #   repo: https://github.com/kanwarAnshul/Sheet_ai_assistant
+  #   branch: main
+  #   dockerfilePath: ./api/Dockerfile
+  #   dockerContext: .
+  #   dockerCommand: node dist/worker.js
+  #   envVars:
+  #     (copy env vars from sheetagent-api / use a Render env group)
