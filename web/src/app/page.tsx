@@ -64,22 +64,22 @@ const examples = [
     tag: "Data cleaning",
     title: "Remove duplicates and fix missing values",
     prompt: "Remove duplicate rows, fill missing City with Unknown, and trim extra spaces.",
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80",
-    alt: "Data dashboard displayed on a screen",
+    image: "/images/example-cleaning.svg",
+    alt: "SheetAgent review screen showing duplicate rows removed, missing cities filled with Unknown, and 18 cells changed",
   },
   {
     tag: "Transformation",
     title: "Split names and standardize phone numbers",
     prompt: "Split Full Name into First and Last name, and format Phone as +91-XXXXX-XXXXX.",
-    image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80",
-    alt: "Analytics and spreadsheet workflow on a desk",
+    image: "/images/example-transform.svg",
+    alt: "SheetAgent workspace showing Full Name split into First and Last name and phone numbers formatted in +91 format",
   },
   {
     tag: "Analysis",
     title: "Summarize sales by region and month",
     prompt: "Show total sales by Region for each Month and highlight the top region.",
-    image: "https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=1200&q=80",
-    alt: "Team reviewing business data together",
+    image: "/images/example-analysis.svg",
+    alt: "SheetAgent analysis view showing total sales by region bar chart, monthly summary table, and top region insight",
   },
 ];
 

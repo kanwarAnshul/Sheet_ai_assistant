@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="848" height="530" viewBox="0 0 848 530">
+  <rect width="848" height="530" fill="#f6fbf8"/>
+  <rect x="24" y="20" width="800" height="490" rx="14" fill="#ffffff" stroke="#dbeae3" stroke-width="1.5"/>
+  <path d="M24 34a14 14 0 0 1 14-14h772a14 14 0 0 1 14 14v32H24z" fill="#ffffff"/>
+  <line x1="24" y1="66" x2="824" y2="66" stroke="#e6efea"/>
+  <rect x="42" y="30" width="30" height="30" rx="8" fill="#1f8f6a"/>
+  <rect x="50" y="37" width="14" height="16" rx="2" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+  <path d="M50 42h14M55 42v11M59 42v11" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="80" y="50" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#16322a">Sheet<tspan fill="#1f8f6a">Agent</tspan></text>
+  <text x="210" y="49" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#1f8f6a">Files</text>
+  <text x="252" y="49" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#567268">Workflows</text>
+  <circle cx="786" cy="45" r="13" fill="#e7f5ef"/>
+  <text x="786" y="49" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="9" font-weight="700" fill="#1f6f56">AP</text>
+
+  <text x="44" y="90" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#6a857c">← Back to files</text>
+  <text x="44" y="112" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#16322a">Sales analysis · sales_report.xlsx</text>
+  <text x="44" y="128" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#6a857c">Version 4 · 120 rows in Sheet1 · Answered from your data</text>
+
+  <rect x="44" y="142" width="766" height="36" rx="10" fill="#f6fbf8" stroke="#d7e7df"/>
+  <text x="58" y="164" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#3f5e55">"Show total sales by Region for each Month and highlight the top region."</text>
+  <rect x="712" y="148" width="90" height="24" rx="7" fill="#1f8f6a"/>
+  <text x="757" y="164" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">Ask agent</text>
+
+  <!-- Left: bar chart -->
+  <g font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif">
+    <rect x="44" y="190" width="374" height="290" rx="10" fill="#ffffff" stroke="#dbeae3"/>
+    <text x="62" y="216" font-size="12" font-weight="700" fill="#16322a">Total sales by Region</text>
+    <text x="62" y="232" font-size="9" fill="#7a948b">Q1 · INR</text>
+    <g font-size="10" fill="#16322a">
+      <text x="62" y="266" font-weight="700">West</text>
+      <text x="62" y="308">North</text>
+      <text x="62" y="350">South</text>
+      <text x="62" y="392">East</text>
+    </g>
+    <rect x="120" y="252" width="230" height="20" rx="6" fill="#1f8f6a"/>
+    <rect x="120" y="294" width="169" height="20" rx="6" fill="#cde9dc"/>
+    <rect x="120" y="336" width="157" height="20" rx="6" fill="#cde9dc"/>
+    <rect x="120" y="378" width="117" height="20" rx="6" fill="#cde9dc"/>
+    <g font-size="10" font-weight="700" fill="#1f6f56">
+      <text x="358" y="266">₹84,900</text>
+      <text x="297" y="308" fill="#446258">₹62,400</text>
+      <text x="285" y="350" fill="#446258">₹58,100</text>
+      <text x="245" y="392" fill="#446258">₹43,250</text>
+    </g>
+    <rect x="236" y="240" width="72" height="16" rx="8" fill="#e7f5ef"/>
+    <text x="272" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="#1f6f56">TOP REGION</text>
+    <line x1="62" y1="424" x2="396" y2="424" stroke="#edf3f0"/>
+    <text x="62" y="446" font-size="10" fill="#567268">Grand total</text>
+    <text x="396" y="446" text-anchor="end" font-size="12" font-weight="700" fill="#16322a">₹2,48,650</text>
+    <rect x="62" y="458" width="314" height="12" rx="4" fill="#edf8f3"/>
+
+    <!-- Right: summary table -->
+    <rect x="432" y="190" width="378" height="214" rx="10" fill="#ffffff" stroke="#dbeae3"/>
+    <rect x="432" y="190" width="378" height="30" rx="10" fill="#f4f9f7"/>
+    <text x="446" y="209" font-size="9" font-weight="700" fill="#5c766d">MONTH</text>
+    <text x="540" y="209" font-size="9" font-weight="700" fill="#5c766d">WEST</text>
+    <text x="618" y="209" font-size="9" font-weight="700" fill="#5c766d">NORTH</text>
+    <text x="698" y="209" font-size="9" font-weight="700" fill="#5c766d">SOUTH</text>
+    <text x="766" y="209" font-size="9" font-weight="700" fill="#5c766d">EAST</text>
+    <g font-size="9.5" fill="#2f4a42">
+      <text x="446" y="248" font-weight="600">Jan</text><text x="540" y="248" fill="#1f6f56" font-weight="700">₹26,400</text><text x="618" y="248">₹19,800</text><text x="698" y="248">₹18,200</text><text x="766" y="248">₹13,500</text>
+      <text x="446" y="278" font-weight="600">Feb</text><text x="540" y="278" fill="#1f6f56" font-weight="700">₹28,100</text><text x="618" y="278">₹21,400</text><text x="698" y="278">₹19,600</text><text x="766" y="278">₹14,750</text>
+      <text x="446" y="308" font-weight="600">Mar</text><text x="540" y="308" fill="#1f6f56" font-weight="700">₹30,400</text><text x="618" y="308">₹21,200</text><text x="698" y="308">₹20,300</text><text x="766" y="308">₹15,000</text>
+    </g>
+    <g stroke="#edf3f0"><line x1="432" y1="260" x2="810" y2="260"/><line x1="432" y1="290" x2="810" y2="290"/><line x1="432" y1="320" x2="810" y2="320"/></g>
+    <rect x="432" y="334" width="378" height="30" fill="#eef8f3"/>
+    <text x="446" y="353" font-size="9.5" font-weight="700" fill="#1f6f56">TOTAL</text>
+    <text x="540" y="353" font-size="9.5" font-weight="700" fill="#1f6f56">₹84,900</text>
+    <text x="618" y="353" font-size="9.5" font-weight="700" fill="#1f6f56">₹62,400</text>
+    <text x="698" y="353" font-size="9.5" font-weight="700" fill="#1f6f56">₹58,100</text>
+    <text x="766" y="353" font-size="9.5" font-weight="700" fill="#1f6f56">₹43,250</text>
+
+    <!-- Insight callout -->
+    <rect x="432" y="416" width="378" height="64" rx="10" fill="#edf8f3" stroke="#cfe6da"/>
+    <circle cx="452" cy="436" r="9" fill="#1f8f6a"/>
+    <text x="452" y="440" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">AI</text>
+    <text x="468" y="440" font-size="10" font-weight="700" fill="#1f6f56">Insight</text>
+    <text x="446" y="462" font-size="10" fill="#3f5e55">West leads with ₹84,900 this quarter — 22% above</text>
+    <text x="446" y="475" font-size="10" fill="#3f5e55">the next region, and grew every month.</text>
+  </g>
+</svg>

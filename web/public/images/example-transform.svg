@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="848" height="530" viewBox="0 0 848 530">
+  <rect width="848" height="530" fill="#f6fbf8"/>
+  <rect x="24" y="20" width="800" height="490" rx="14" fill="#ffffff" stroke="#dbeae3" stroke-width="1.5"/>
+  <path d="M24 34a14 14 0 0 1 14-14h772a14 14 0 0 1 14 14v32H24z" fill="#ffffff"/>
+  <line x1="24" y1="66" x2="824" y2="66" stroke="#e6efea"/>
+  <rect x="42" y="30" width="30" height="30" rx="8" fill="#1f8f6a"/>
+  <rect x="50" y="37" width="14" height="16" rx="2" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+  <path d="M50 42h14M55 42v11M59 42v11" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="80" y="50" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#16322a">Sheet<tspan fill="#1f8f6a">Agent</tspan></text>
+  <text x="210" y="49" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#1f8f6a">Files</text>
+  <text x="252" y="49" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#567268">Workflows</text>
+  <circle cx="786" cy="45" r="13" fill="#e7f5ef"/>
+  <text x="786" y="49" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="9" font-weight="700" fill="#1f6f56">AP</text>
+
+  <text x="44" y="90" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#6a857c">← Back to files</text>
+  <text x="44" y="112" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#16322a">contacts.xlsx</text>
+  <text x="44" y="128" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#6a857c">Version 3 · 86 rows in Sheet1</text>
+  <rect x="656" y="96" width="72" height="26" rx="8" fill="#ffffff" stroke="#d7e7df"/>
+  <text x="692" y="113" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#446258">History</text>
+  <rect x="734" y="96" width="76" height="26" rx="8" fill="#1f8f6a"/>
+  <text x="772" y="113" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">Export XLSX</text>
+
+  <!-- Prompt bar -->
+  <rect x="44" y="142" width="766" height="36" rx="10" fill="#f6fbf8" stroke="#d7e7df"/>
+  <text x="58" y="164" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#3f5e55">"Split Full Name into First and Last name, and format Phone as +91-XXXXX-XXXXX."</text>
+  <rect x="712" y="148" width="90" height="24" rx="7" fill="#1f8f6a"/>
+  <text x="757" y="164" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">Ask agent</text>
+
+  <!-- Table + AI panel -->
+  <g font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif">
+    <rect x="44" y="190" width="558" height="290" rx="10" fill="#ffffff" stroke="#dbeae3"/>
+    <rect x="44" y="190" width="558" height="30" rx="10" fill="#f4f9f7"/>
+    <path d="M44 208v-8a10 10 0 0 1 10-10h538a10 10 0 0 1 10 10v8z" fill="#f4f9f7"/>
+    <rect x="352" y="190" width="250" height="290" fill="#f5fcf8"/>
+    <line x1="352" y1="190" x2="352" y2="480" stroke="#a9d8c3" stroke-width="1.5"/>
+    <text x="60" y="209" font-size="9" font-weight="700" fill="#5c766d">FULL NAME</text>
+    <text x="214" y="209" font-size="9" font-weight="700" fill="#5c766d">PHONE</text>
+    <text x="370" y="209" font-size="9" font-weight="700" fill="#247358">FIRST NAME</text>
+    <text x="476" y="209" font-size="9" font-weight="700" fill="#247358">LAST NAME</text>
+    <text x="566" y="209" font-size="9" font-weight="700" fill="#247358">PHONE (FORMATTED)</text>
+    <line x1="44" y1="220" x2="602" y2="220" stroke="#e6efea"/>
+
+    <g font-size="10" fill="#2f4a42">
+      <text x="60" y="248">Asha Patel</text><text x="214" y="248">9876543210</text>
+      <text x="370" y="248" font-weight="700" fill="#1f6f56">Asha</text><text x="476" y="248" font-weight="700" fill="#1f6f56">Patel</text><text x="566" y="248" font-weight="700" fill="#1f6f56">+91-98765-43210</text>
+      <text x="60" y="290">Rohan Mehta</text><text x="214" y="290">9123456789</text>
+      <text x="370" y="290" font-weight="700" fill="#1f6f56">Rohan</text><text x="476" y="290" font-weight="700" fill="#1f6f56">Mehta</text><text x="566" y="290" font-weight="700" fill="#1f6f56">+91-91234-56789</text>
+      <text x="60" y="332">Sara Khan</text><text x="214" y="332">9811122233</text>
+      <text x="370" y="332" font-weight="700" fill="#1f6f56">Sara</text><text x="476" y="332" font-weight="700" fill="#1f6f56">Khan</text><text x="566" y="332" font-weight="700" fill="#1f6f56">+91-98111-22233</text>
+      <text x="60" y="374">Vikram Rao</text><text x="214" y="374">9944556677</text>
+      <text x="370" y="374" font-weight="700" fill="#1f6f56">Vikram</text><text x="476" y="374" font-weight="700" fill="#1f6f56">Rao</text><text x="566" y="374" font-weight="700" fill="#1f6f56">+91-99445-56677</text>
+      <text x="60" y="416">Neha Singh</text><text x="214" y="416">9877766655</text>
+      <text x="370" y="416" font-weight="700" fill="#1f6f56">Neha</text><text x="476" y="416" font-weight="700" fill="#1f6f56">Singh</text><text x="566" y="416" font-weight="700" fill="#1f6f56">+91-98777-66655</text>
+      <text x="60" y="458">Aman Verma</text><text x="214" y="458">9900112233</text>
+      <text x="370" y="458" font-weight="700" fill="#1f6f56">Aman</text><text x="476" y="458" font-weight="700" fill="#1f6f56">Verma</text><text x="566" y="458" font-weight="700" fill="#1f6f56">+91-99001-12233</text>
+    </g>
+    <g stroke="#edf3f0">
+      <line x1="44" y1="266" x2="602" y2="266"/><line x1="44" y1="308" x2="602" y2="308"/>
+      <line x1="44" y1="350" x2="602" y2="350"/><line x1="44" y1="392" x2="602" y2="392"/>
+      <line x1="44" y1="434" x2="602" y2="434"/>
+    </g>
+    <text x="60" y="471" font-size="9" fill="#7a948b">6 rows · 6 columns · 3 new columns</text>
+
+    <!-- AI checklist -->
+    <rect x="616" y="190" width="194" height="290" rx="10" fill="#fbfefd" stroke="#e6efea"/>
+    <text x="632" y="214" font-size="10" font-weight="800" letter-spacing="1" fill="#6b877d">AI TASK</text>
+    <rect x="632" y="226" width="162" height="52" rx="8" fill="#ffffff" stroke="#e0ece6"/>
+    <text x="642" y="244" font-size="9" fill="#3f5e55">Split Full Name into First</text>
+    <text x="642" y="258" font-size="9" fill="#3f5e55">and Last name, format Phone</text>
+    <text x="642" y="272" font-size="9" fill="#3f5e55">as +91-XXXXX-XXXXX.</text>
+    <g font-size="9" font-weight="600" fill="#446258">
+      <circle cx="638" cy="306" r="7" fill="#dff1e9"/><path d="M635 306l2 2 4-4" fill="none" stroke="#1f8f6a" stroke-width="1.6" stroke-linecap="round"/><text x="652" y="309">Split Full Name into 2 columns</text>
+      <circle cx="638" cy="336" r="7" fill="#dff1e9"/><path d="M635 336l2 2 4-4" fill="none" stroke="#1f8f6a" stroke-width="1.6" stroke-linecap="round"/><text x="652" y="339">Formatted 86 phone numbers</text>
+      <circle cx="638" cy="366" r="7" fill="#dff1e9"/><path d="M635 366l2 2 4-4" fill="none" stroke="#1f8f6a" stroke-width="1.6" stroke-linecap="round"/><text x="652" y="369">0 cells left unconverted</text>
+    </g>
+    <rect x="632" y="400" width="162" height="28" rx="8" fill="#1f8f6a"/>
+    <text x="713" y="418" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Review &amp; apply changes</text>
+    <text x="632" y="452" font-size="9" fill="#7a948b">Nothing saved until you approve.</text>
+  </g>
+</svg>

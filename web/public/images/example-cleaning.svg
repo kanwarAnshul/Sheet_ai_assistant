@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="848" height="530" viewBox="0 0 848 530">
+  <rect width="848" height="530" fill="#f6fbf8"/>
+  <!-- App window -->
+  <rect x="24" y="20" width="800" height="490" rx="14" fill="#ffffff" stroke="#dbeae3" stroke-width="1.5"/>
+  <path d="M24 34a14 14 0 0 1 14-14h772a14 14 0 0 1 14 14v32H24z" fill="#ffffff"/>
+  <line x1="24" y1="66" x2="824" y2="66" stroke="#e6efea"/>
+  <!-- Header logo -->
+  <rect x="42" y="30" width="30" height="30" rx="8" fill="#1f8f6a"/>
+  <rect x="50" y="37" width="14" height="16" rx="2" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+  <path d="M50 42h14M55 42v11M59 42v11" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="80" y="50" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#16322a">Sheet<tspan fill="#1f8f6a">Agent</tspan></text>
+  <text x="210" y="49" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#1f8f6a">Files</text>
+  <text x="252" y="49" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="11" font-weight="500" fill="#567268">Workflows</text>
+  <circle cx="786" cy="45" r="13" fill="#e7f5ef"/>
+  <text x="786" y="49" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="9" font-weight="700" fill="#1f6f56">AP</text>
+
+  <!-- Title row -->
+  <text x="44" y="90" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#6a857c">← Back to files</text>
+  <text x="44" y="112" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#16322a">Review proposed changes</text>
+  <text x="44" y="128" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#6a857c">sales_report.xlsx · Version 2 · 120 rows in Sheet1</text>
+  <rect x="640" y="96" width="80" height="26" rx="8" fill="#ffffff" stroke="#d7e7df"/>
+  <text x="680" y="113" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#446258">Reject</text>
+  <rect x="728" y="96" width="82" height="26" rx="8" fill="#1f8f6a"/>
+  <text x="769" y="113" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">Approve &amp; save</text>
+
+  <!-- Prompt bar -->
+  <rect x="44" y="142" width="766" height="36" rx="10" fill="#f6fbf8" stroke="#d7e7df"/>
+  <text x="58" y="164" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" fill="#3f5e55">"Remove duplicate rows, fill missing City with Unknown, and trim extra spaces."</text>
+  <rect x="712" y="148" width="90" height="24" rx="7" fill="#1f8f6a"/>
+  <text x="757" y="164" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">Ask agent</text>
+
+  <!-- Stat tiles -->
+  <g font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif">
+    <rect x="44" y="190" width="182" height="48" rx="10" fill="#ffffff" stroke="#dbeae3"/>
+    <text x="58" y="208" font-size="9" font-weight="600" fill="#6a857c">OPERATIONS</text>
+    <text x="58" y="228" font-size="16" font-weight="700" fill="#16322a">4</text>
+    <rect x="235" y="190" width="182" height="48" rx="10" fill="#ffffff" stroke="#dbeae3"/>
+    <text x="249" y="208" font-size="9" font-weight="600" fill="#6a857c">ROWS ADDED</text>
+    <text x="249" y="228" font-size="16" font-weight="700" fill="#16322a">0</text>
+    <rect x="426" y="190" width="182" height="48" rx="10" fill="#ffffff" stroke="#dbeae3"/>
+    <text x="440" y="208" font-size="9" font-weight="600" fill="#6a857c">ROWS REMOVED</text>
+    <text x="440" y="228" font-size="16" font-weight="700" fill="#dc2626">3</text>
+    <rect x="617" y="190" width="193" height="48" rx="10" fill="#ffffff" stroke="#dbeae3"/>
+    <text x="631" y="208" font-size="9" font-weight="600" fill="#6a857c">CELLS CHANGED</text>
+    <text x="631" y="228" font-size="16" font-weight="700" fill="#1f8f6a">18</text>
+  </g>
+
+  <!-- Before / After -->
+  <g font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif">
+    <text x="44" y="262" font-size="11" font-weight="700" fill="#16322a">Before</text>
+    <rect x="44" y="270" width="366" height="214" rx="10" fill="#ffffff" stroke="#dbeae3"/>
+    <rect x="44" y="270" width="366" height="28" rx="10" fill="#f4f9f7"/>
+    <text x="58" y="288" font-size="9" font-weight="700" fill="#5c766d">NAME</text>
+    <text x="190" y="288" font-size="9" font-weight="700" fill="#5c766d">CITY</text>
+    <text x="290" y="288" font-size="9" font-weight="700" fill="#5c766d">SALES</text>
+    <g font-size="10" fill="#2f4a42">
+      <text x="58" y="316">  Asha  Patel</text><text x="190" y="316">West</text><text x="290" y="316">₹24,500</text>
+      <text x="58" y="344">Asha  Patel</text><text x="190" y="344">West</text><text x="290" y="344">₹24,500</text>
+      <text x="58" y="372">Rohan Mehta</text><text x="190" y="372"></text><text x="290" y="372">₹18,200</text>
+      <text x="58" y="400">Sara Khan</text><text x="190" y="400">South</text><text x="290" y="400">₹31,000</text>
+      <text x="58" y="428">  Sara Khan</text><text x="190" y="428">South</text><text x="290" y="428">₹31,000</text>
+      <text x="58" y="456">Neha Singh</text><text x="190" y="456"></text><text x="290" y="456">₹27,400</text>
+    </g>
+    <g stroke="#fee2e2" stroke-width="1">
+      <rect x="46" y="324" width="362" height="28" fill="#fff5f5" stroke="none"/>
+      <rect x="46" y="408" width="362" height="28" fill="#fff5f5" stroke="none"/>
+      <text x="54" y="343" font-size="10" fill="#b91c1c">Asha  Patel</text>
+      <text x="54" y="427" font-size="10" fill="#b91c1c">  Sara Khan</text>
+      <line x1="52" y1="338" x2="150" y2="338" stroke="#dc2626" stroke-width="1"/>
+      <line x1="52" y1="422" x2="140" y2="422" stroke="#dc2626" stroke-width="1"/>
+    </g>
+    <g stroke="#edf3f0"><line x1="44" y1="330" x2="410" y2="330"/><line x1="44" y1="358" x2="410" y2="358"/><line x1="44" y1="386" x2="410" y2="386"/><line x1="44" y1="414" x2="410" y2="414"/><line x1="44" y1="442" x2="410" y2="442"/></g>
+
+    <text x="438" y="262" font-size="11" font-weight="700" fill="#1f6f56">After · preview</text>
+    <rect x="438" y="270" width="372" height="214" rx="10" fill="#fbfefd" stroke="#a9d8c3"/>
+    <rect x="438" y="270" width="372" height="28" rx="10" fill="#e9f6f0"/>
+    <text x="452" y="288" font-size="9" font-weight="700" fill="#247358">NAME</text>
+    <text x="584" y="288" font-size="9" font-weight="700" fill="#247358">CITY</text>
+    <text x="700" y="288" font-size="9" font-weight="700" fill="#247358">SALES</text>
+    <g font-size="10" fill="#2f4a42">
+      <text x="452" y="316" font-weight="600">Asha Patel</text><text x="584" y="316">West</text><text x="700" y="316" font-weight="700" fill="#1f6f56">₹24,500</text>
+      <text x="452" y="344" font-weight="600">Rohan Mehta</text><text x="584" y="344">Unknown</text><text x="700" y="344" font-weight="700" fill="#1f6f56">₹18,200</text>
+      <text x="452" y="372" font-weight="600">Sara Khan</text><text x="584" y="372">South</text><text x="700" y="372" font-weight="700" fill="#1f6f56">₹31,000</text>
+      <text x="452" y="400" font-weight="600">Neha Singh</text><text x="584" y="400">Unknown</text><text x="700" y="400" font-weight="700" fill="#1f6f56">₹27,400</text>
+      <text x="452" y="428" font-weight="600">Vikram Rao</text><text x="584" y="428">East</text><text x="700" y="428" font-weight="700" fill="#1f6f56">₹12,750</text>
+    </g>
+    <rect x="576" y="329" width="62" height="20" rx="5" fill="#d8f0e4"/>
+    <rect x="576" y="385" width="62" height="20" rx="5" fill="#d8f0e4"/>
+    <g stroke="#e6f1eb"><line x1="438" y1="330" x2="810" y2="330"/><line x1="438" y1="358" x2="810" y2="358"/><line x1="438" y1="386" x2="810" y2="386"/><line x1="438" y1="414" x2="810" y2="414"/><line x1="438" y1="442" x2="810" y2="442"/></g>
+    <rect x="644" y="456" width="152" height="22" rx="6" fill="#1f8f6a"/>
+    <text x="720" y="471" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Approve &amp; save new version</text>
+  </g>
+</svg>
