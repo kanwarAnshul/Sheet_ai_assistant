@@ -400,18 +400,18 @@ export default function HomePage() {
                 className="aspect-video w-full object-cover"
                 controls
                 preload="metadata"
-                poster="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80"
+                poster="/videos/sheetagent-demo-poster.svg"
               >
-                <source src="https://videos.pexels.com/video-files/3129671/3129671-sd_960_540_30fps.mp4" type="video/mp4" />
+                <source src="/videos/sheetagent-demo.mp4" type="video/mp4" />
                 Your browser does not support the video tag.
               </video>
             </div>
             <div className="flex items-center justify-between gap-4 px-2 py-3">
               <div>
-                <p className="text-sm font-bold text-[#16322a]">SheetAgent workspace walkthrough</p>
-                <p className="text-xs text-[#7a948b]">A quick look at the end-to-end workflow</p>
+                <p className="text-sm font-bold text-[#16322a]">SheetAgent product walkthrough</p>
+                <p className="text-xs text-[#7a948b]">See the full experience, from landing page to approved changes</p>
               </div>
-              <span className="badge !text-[10px]">Demo</span>
+              <span className="badge !text-[10px]">Product demo</span>
             </div>
           </div>
         </div>
