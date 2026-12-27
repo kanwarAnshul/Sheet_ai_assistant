@@ -94,27 +94,27 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f6fbf8]">
       <AppHeader userName={user?.name ?? user?.email} userRole={user?.role} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#16322a]">
             Admin panel
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#567268]">
             Manage invited users, view active limits, and trace recent activity.
           </p>
         </div>
 
         {error ? (
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-md border border-[#f2d6d6] bg-[#fdf5f5] px-4 py-3 text-sm text-[#c43b3b]">
             {error}
           </div>
         ) : null}
 
         {message ? (
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <div className="rounded-md border border-[#cfe5d8] bg-[#f2faf7] px-4 py-3 text-sm text-[#1a6b52]">
             {message}
           </div>
         ) : null}
@@ -123,23 +123,23 @@ export default function AdminPage() {
           <>
             {limits ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 bg-white p-4">
-                  <p className="text-xs text-slate-500">Max file size</p>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">{limits.maxFileSizeMb} MB</p>
+                <div className="rounded-lg border border-[#dbeae3] bg-white p-4">
+                  <p className="text-xs text-[#6a857c]">Max file size</p>
+                  <p className="mt-1 text-lg font-semibold text-[#16322a]">{limits.maxFileSizeMb} MB</p>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-white p-4">
-                  <p className="text-xs text-slate-500">Max rows per sheet</p>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">{limits.maxRows.toLocaleString()}</p>
+                <div className="rounded-lg border border-[#dbeae3] bg-white p-4">
+                  <p className="text-xs text-[#6a857c]">Max rows per sheet</p>
+                  <p className="mt-1 text-lg font-semibold text-[#16322a]">{limits.maxRows.toLocaleString()}</p>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-white p-4">
-                  <p className="text-xs text-slate-500">Rate limit</p>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">{limits.rateLimitPerMinute} req / min</p>
+                <div className="rounded-lg border border-[#dbeae3] bg-white p-4">
+                  <p className="text-xs text-[#6a857c]">Rate limit</p>
+                  <p className="mt-1 text-lg font-semibold text-[#16322a]">{limits.rateLimitPerMinute} req / min</p>
                 </div>
               </div>
             ) : null}
 
-            <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-sm font-semibold text-slate-900">Invite colleague</h2>
+            <section className="rounded-lg border border-[#dbeae3] bg-white p-5 shadow-sm">
+              <h2 className="text-sm font-semibold text-[#16322a]">Invite colleague</h2>
               <form onSubmit={handleInvite} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
                 <input
                   type="email"
@@ -147,19 +147,19 @@ export default function AdminPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="colleague@company.com"
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-5"
+                  className="rounded-md border border-[#cfe0d8] px-3 py-2 text-sm sm:col-span-5"
                 />
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Name (optional)"
-                  className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-3"
+                  className="rounded-md border border-[#cfe0d8] px-3 py-2 text-sm sm:col-span-3"
                 />
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as UserRole)}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:col-span-2"
+                  className="rounded-md border border-[#cfe0d8] bg-white px-3 py-2 text-sm sm:col-span-2"
                 >
                   <option value="member">Member</option>
                   <option value="admin">Admin</option>
@@ -167,23 +167,23 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={inviting}
-                  className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 sm:col-span-2"
+                  className="rounded-md bg-[#1f8f6a] px-4 py-2 text-sm font-medium text-white hover:bg-[#167557] disabled:opacity-50 sm:col-span-2"
                 >
                   {inviting ? "Sending..." : "Invite"}
                 </button>
               </form>
             </section>
 
-            <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
-              <div className="border-b border-slate-200 px-5 py-3">
-                <h2 className="text-sm font-semibold text-slate-900">Users ({users.length})</h2>
+            <section className="rounded-lg border border-[#dbeae3] bg-white shadow-sm">
+              <div className="border-b border-[#dbeae3] px-5 py-3">
+                <h2 className="text-sm font-semibold text-[#16322a]">Users ({users.length})</h2>
               </div>
-              <ul className="divide-y divide-slate-200">
+              <ul className="divide-y divide-[#e3ece8]">
                 {users.map((u) => (
                   <li key={u.id} className="flex items-center justify-between px-5 py-3 text-sm">
                     <div>
-                      <span className="font-medium text-slate-900">{u.name ?? u.id}</span>
-                      <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs uppercase text-slate-600">
+                      <span className="font-medium text-[#16322a]">{u.name ?? u.id}</span>
+                      <span className="ml-2 rounded bg-[#edf5f1] px-1.5 py-0.5 text-xs uppercase text-[#567268]">
                         {u.role}
                       </span>
                     </div>
@@ -191,7 +191,7 @@ export default function AdminPage() {
                       type="button"
                       disabled={u.id === user.id}
                       onClick={() => handleRemove(u.id)}
-                      className="rounded-md border border-red-200 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                      className="rounded-md border border-[#f2d6d6] px-2.5 py-1 text-xs font-medium text-[#c43b3b] hover:bg-[#fdf5f5] disabled:opacity-40"
                     >
                       Remove
                     </button>
@@ -200,12 +200,12 @@ export default function AdminPage() {
               </ul>
             </section>
 
-            <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-              <div className="border-b border-slate-200 px-5 py-3">
-                <h2 className="text-sm font-semibold text-slate-900">Recent activity log</h2>
+            <section className="overflow-x-auto rounded-lg border border-[#dbeae3] bg-white shadow-sm">
+              <div className="border-b border-[#dbeae3] px-5 py-3">
+                <h2 className="text-sm font-semibold text-[#16322a]">Recent activity log</h2>
               </div>
-              <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600">
+              <table className="min-w-full divide-y divide-[#e3ece8] text-left text-xs">
+                <thead className="bg-[#f6faf8] text-[#567268]">
                   <tr>
                     <th className="px-4 py-2 font-medium">Time</th>
                     <th className="px-4 py-2 font-medium">Status</th>
@@ -213,22 +213,22 @@ export default function AdminPage() {
                     <th className="px-4 py-2 font-medium">Ops</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#edf2ef]">
                   {logs.map((entry) => (
                     <tr key={entry.id}>
-                      <td className="whitespace-nowrap px-4 py-2 text-slate-500">
+                      <td className="whitespace-nowrap px-4 py-2 text-[#6a857c]">
                         {new Date(entry.created_at).toLocaleString()}
                       </td>
-                      <td className="px-4 py-2 font-medium uppercase text-slate-700">
+                      <td className="px-4 py-2 font-medium uppercase text-[#3f5f55]">
                         {entry.status}
                       </td>
-                      <td className="px-4 py-2 text-slate-800">{entry.request}</td>
-                      <td className="px-4 py-2 text-slate-600">{entry.operation_count}</td>
+                      <td className="px-4 py-2 text-[#29443c]">{entry.request}</td>
+                      <td className="px-4 py-2 text-[#567268]">{entry.operation_count}</td>
                     </tr>
                   ))}
                   {logs.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                      <td colSpan={4} className="px-4 py-6 text-center text-[#6a857c]">
                         No activity recorded yet.
                       </td>
                     </tr>

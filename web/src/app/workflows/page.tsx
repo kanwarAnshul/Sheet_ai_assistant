@@ -74,42 +74,42 @@ export default function WorkflowsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f6fbf8]">
       <AppHeader userName={user?.name ?? user?.email} userRole={user?.role} />
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#16322a]">
             Saved workflows
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#567268]">
             Rerun a saved sequence of operations on any spreadsheet. Every run opens Review before saving.
           </p>
         </div>
 
         {error ? (
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-md border border-[#f2d6d6] bg-[#fdf5f5] px-4 py-3 text-sm text-[#c43b3b]">
             {error}
           </div>
         ) : null}
 
-        <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
+        <section className="rounded-lg border border-[#dbeae3] bg-white shadow-sm">
           {loading ? (
-            <div className="p-8 text-center text-sm text-slate-500">Loading workflows...</div>
+            <div className="p-8 text-center text-sm text-[#6a857c]">Loading workflows...</div>
           ) : workflows.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-500">
+            <div className="p-10 text-center text-sm text-[#6a857c]">
               No saved workflows yet. Run an agent task and click &ldquo;Save workflow&rdquo; on the Review screen.
             </div>
           ) : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-[#e3ece8]">
               {workflows.map((wf) => (
                 <li
                   key={wf.id}
                   className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{wf.name}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm font-semibold text-[#16322a]">{wf.name}</p>
+                    <p className="text-xs text-[#6a857c]">
                       {Array.isArray(wf.operations) ? wf.operations.length : 0} operation(s)
                     </p>
                   </div>
@@ -123,7 +123,7 @@ export default function WorkflowsPage() {
                           [wf.id]: e.target.value,
                         }))
                       }
-                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      className="rounded-md border border-[#cfe0d8] bg-white px-2.5 py-1.5 text-xs"
                     >
                       {files.length === 0 ? (
                         <option value="">No files uploaded</option>
@@ -139,7 +139,7 @@ export default function WorkflowsPage() {
                       type="button"
                       disabled={files.length === 0 || runningId !== null}
                       onClick={() => handleRun(wf.id)}
-                      className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-40"
+                      className="rounded-md bg-[#1f8f6a] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#167557] disabled:opacity-40"
                     >
                       {runningId === wf.id ? "Running..." : "Run"}
                     </button>

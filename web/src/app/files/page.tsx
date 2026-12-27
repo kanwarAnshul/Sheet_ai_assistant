@@ -110,21 +110,21 @@ export default function FilesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f6fbf8]">
       <AppHeader userName={user?.name ?? user?.email} userRole={user?.role} />
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#16322a]">
               Your spreadsheets
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-[#567268]">
               Upload `.xlsx` or `.csv` files (up to 10 MB, 50,000 rows). Originals are never overwritten.
             </p>
           </div>
 
-          <label className="inline-flex cursor-pointer items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+          <label className="inline-flex cursor-pointer items-center justify-center rounded-md bg-[#1f8f6a] px-4 py-2 text-sm font-medium text-white hover:bg-[#167557]">
             <span>{uploading ? "Uploading..." : "Upload file"}</span>
             <input
               type="file"
@@ -139,14 +139,14 @@ export default function FilesPage() {
         {error ? (
           <div
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="rounded-md border border-[#f2d6d6] bg-[#fdf5f5] px-4 py-3 text-sm text-[#c43b3b]"
           >
             {error}
           </div>
         ) : null}
 
         {warnings.length > 0 ? (
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="rounded-md border border-[#f0deb8] bg-[#fffbf0] px-4 py-3 text-sm text-[#7a4b12]">
             <ul className="list-disc pl-5">
               {warnings.map((w) => (
                 <li key={w}>{w}</li>
@@ -155,8 +155,8 @@ export default function FilesPage() {
           </div>
         ) : null}
 
-        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900">New blank sheet</h2>
+        <section className="rounded-lg border border-[#dbeae3] bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-[#16322a]">New blank sheet</h2>
           <form
             onSubmit={handleCreateBlank}
             className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12"
@@ -167,47 +167,47 @@ export default function FilesPage() {
               value={blankName}
               onChange={(e) => setBlankName(e.target.value)}
               placeholder="File name (e.g. Weekly Report)"
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-4 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className="rounded-md border border-[#cfe0d8] px-3 py-2 text-sm sm:col-span-4 focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
             />
             <input
               type="text"
               value={blankColumns}
               onChange={(e) => setBlankColumns(e.target.value)}
               placeholder="Comma-separated columns"
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-6 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className="rounded-md border border-[#cfe0d8] px-3 py-2 text-sm sm:col-span-6 focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
             />
             <button
               type="submit"
               disabled={creatingBlank}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50 sm:col-span-2"
+              className="rounded-md border border-[#cfe0d8] bg-white px-4 py-2 text-sm font-medium text-[#29443c] hover:bg-[#f6fbf8] disabled:opacity-50 sm:col-span-2"
             >
               {creatingBlank ? "Creating..." : "Create"}
             </button>
           </form>
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
+        <section className="rounded-lg border border-[#dbeae3] bg-white shadow-sm">
           {loading ? (
-            <div className="p-8 text-center text-sm text-slate-500">Loading files...</div>
+            <div className="p-8 text-center text-sm text-[#6a857c]">Loading files...</div>
           ) : files.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-500">
+            <div className="p-10 text-center text-sm text-[#6a857c]">
               No files yet. Upload an `.xlsx` or `.csv` file or create a blank sheet above.
             </div>
           ) : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-[#e3ece8]">
               {files.map((file) => (
                 <li
                   key={file.id}
-                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/70"
+                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 hover:bg-[#f6fbf8]/70"
                 >
                   <div>
                     <Link
                       href={`/workspace/${file.id}`}
-                      className="text-sm font-semibold text-slate-900 hover:underline"
+                      className="text-sm font-semibold text-[#16322a] hover:underline"
                     >
                       {file.name}
                     </Link>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="mt-0.5 text-xs text-[#6a857c]">
                       Version {file.latest_version ?? 1} · Uploaded{" "}
                       {new Date(file.created_at).toLocaleString()}
                     </p>
@@ -216,14 +216,14 @@ export default function FilesPage() {
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/workspace/${file.id}`}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      className="rounded-md border border-[#cfe0d8] px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#edf5f1]"
                     >
                       Open
                     </Link>
                     <button
                       type="button"
                       onClick={() => handleDelete(file.id, file.name)}
-                      className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                      className="rounded-md border border-[#f2d6d6] px-3 py-1.5 text-xs font-medium text-[#c43b3b] hover:bg-[#fdf5f5]"
                     >
                       Delete
                     </button>

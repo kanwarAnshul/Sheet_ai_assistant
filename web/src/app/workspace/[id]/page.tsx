@@ -152,22 +152,22 @@ export default function WorkspacePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f6fbf8]">
       <AppHeader userName={user?.name ?? user?.email} userRole={user?.role} />
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Link href="/files" className="text-xs font-medium text-slate-500 hover:text-slate-800">
+            <Link href="/files" className="text-xs font-medium text-[#6a857c] hover:text-[#29443c]">
               ← Back to files
             </Link>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+            <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#16322a]">
               {preview?.file.name ?? "Loading..."}
             </h1>
             {preview ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#6a857c]">
                 Version {preview.version} · {preview.totalRows.toLocaleString()} rows in{" "}
-                <span className="font-medium text-slate-700">{preview.activeSheet}</span>
+                <span className="font-medium text-[#3f5f55]">{preview.activeSheet}</span>
               </p>
             ) : null}
           </div>
@@ -175,28 +175,28 @@ export default function WorkspacePage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/workspace/${fileId}/history`}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-[#cfe0d8] bg-white px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#f6fbf8]"
             >
               History
             </Link>
             <button
               type="button"
               onClick={() => handleExport("xlsx")}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-[#cfe0d8] bg-white px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#f6fbf8]"
             >
               Export XLSX
             </button>
             <button
               type="button"
               onClick={() => handleExport("csv")}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-[#cfe0d8] bg-white px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#f6fbf8]"
             >
               Export CSV
             </button>
             <button
               type="button"
               onClick={() => handleExport("pdf")}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-[#cfe0d8] bg-white px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#f6fbf8]"
             >
               Export PDF
             </button>
@@ -206,14 +206,14 @@ export default function WorkspacePage() {
         {error ? (
           <div
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="rounded-md border border-[#f2d6d6] bg-[#fdf5f5] px-4 py-3 text-sm text-[#c43b3b]"
           >
             {error}
           </div>
         ) : null}
 
         {preview && preview.warnings.length > 0 ? (
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="rounded-md border border-[#f0deb8] bg-[#fffbf0] px-4 py-3 text-sm text-[#7a4b12]">
             <ul className="list-disc pl-5">
               {preview.warnings.map((warning) => (
                 <li key={warning}>{warning}</li>
@@ -222,20 +222,20 @@ export default function WorkspacePage() {
           </div>
         ) : null}
 
-        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="rounded-lg border border-[#dbeae3] bg-white p-4 shadow-sm">
           <form onSubmit={handleAskAgent} className="flex flex-col gap-3 sm:flex-row">
             <input
               type="text"
               value={promptText}
               onChange={(e) => setPromptText(e.target.value)}
               placeholder="Ask SheetAgent to clean, restructure, add formulas, or summarize..."
-              className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className="flex-1 rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
             />
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={runningAgent || !promptText.trim()}
-                className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40"
+                className="rounded-md bg-[#1f8f6a] px-4 py-2 text-sm font-medium text-white hover:bg-[#167557] disabled:opacity-40"
               >
                 {runningAgent ? "Running..." : "Ask agent"}
               </button>
@@ -243,7 +243,7 @@ export default function WorkspacePage() {
                 <button
                   type="button"
                   onClick={handleStop}
-                  className="rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+                  className="rounded-md border border-[#f2d6d6] bg-white px-3 py-2 text-sm font-medium text-[#c43b3b] hover:bg-[#fdf5f5]"
                 >
                   Stop
                 </button>
@@ -252,15 +252,15 @@ export default function WorkspacePage() {
           </form>
 
           {agentTask ? (
-            <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+            <div className="mt-4 space-y-3 border-t border-[#e6eeea] pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-medium uppercase text-slate-600">
+                <span className="font-medium uppercase text-[#567268]">
                   Status: {agentTask.task.status} · {agentTask.steps.length} step(s)
                 </span>
                 {agentTask.task.status === "review" ? (
                   <Link
                     href={`/workspace/${fileId}/review/${agentTask.task.id}`}
-                    className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
+                    className="rounded-md bg-[#1f8f6a] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#167557]"
                   >
                     Open review screen →
                   </Link>
@@ -268,20 +268,20 @@ export default function WorkspacePage() {
               </div>
 
               {agentTask.summary ? (
-                <p className="rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                <p className="rounded bg-[#f2faf7] px-3 py-2 text-sm text-[#165a45]">
                   {agentTask.summary}
                 </p>
               ) : null}
 
               {agentTask.task.error ? (
-                <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+                <p className="rounded bg-[#fdf5f5] px-3 py-2 text-sm text-[#c43b3b]">
                   {agentTask.task.error}
                 </p>
               ) : null}
 
               {agentTask.task.status === "waiting" && agentTask.pendingQuestion ? (
-                <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3">
-                  <p className="text-sm font-medium text-amber-900">
+                <div className="space-y-2 rounded-md border border-[#f0deb8] bg-[#fffbf0] p-3">
+                  <p className="text-sm font-medium text-[#7a4b12]">
                     {agentTask.pendingQuestion.question}
                   </p>
                   {agentTask.pendingQuestion.choices && agentTask.pendingQuestion.choices.length > 0 ? (
@@ -292,7 +292,7 @@ export default function WorkspacePage() {
                           type="button"
                           disabled={runningAgent}
                           onClick={() => handleReply(choice)}
-                          className="rounded border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                          className="rounded border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-[#7a4b12] hover:bg-amber-100"
                         >
                           {choice}
                         </button>
@@ -320,10 +320,10 @@ export default function WorkspacePage() {
               ) : null}
 
               {agentTask.steps.length > 0 ? (
-                <ol className="space-y-1 text-xs text-slate-600">
+                <ol className="space-y-1 text-xs text-[#567268]">
                   {agentTask.steps.map((s) => (
                     <li key={`${s.step}-${s.tool}`} className="font-mono">
-                      #{s.step} <span className="font-semibold text-slate-800">{s.tool}</span>
+                      #{s.step} <span className="font-semibold text-[#29443c]">{s.tool}</span>
                     </li>
                   ))}
                 </ol>
@@ -333,7 +333,7 @@ export default function WorkspacePage() {
         </section>
 
         {preview ? (
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#dbeae3] pb-3">
             {preview.sheets.map((sheet) => {
               const isActive = sheet.name === preview.activeSheet;
               return (
@@ -343,12 +343,12 @@ export default function WorkspacePage() {
                   onClick={() => handleSelectSheet(sheet.name)}
                   className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
                     isActive
-                      ? "bg-slate-900 text-white"
-                      : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                      ? "bg-[#1f8f6a] text-white"
+                      : "border border-[#cfe0d8] bg-white text-[#3f5f55] hover:bg-[#edf5f1]"
                   }`}
                 >
                   {sheet.name}
-                  <span className={`ml-2 text-xs ${isActive ? "text-slate-300" : "text-slate-400"}`}>
+                  <span className={`ml-2 text-xs ${isActive ? "text-[#d4ebe2]" : "text-[#8aa39a]"}`}>
                     {sheet.rowCount.toLocaleString()}
                   </span>
                 </button>
@@ -358,7 +358,7 @@ export default function WorkspacePage() {
         ) : null}
 
         {loading ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+          <div className="rounded-lg border border-[#dbeae3] bg-white p-10 text-center text-sm text-[#6a857c]">
             Loading sheet preview...
           </div>
         ) : preview ? (
@@ -369,7 +369,7 @@ export default function WorkspacePage() {
               rowOffset={(preview.page - 1) * preview.pageSize}
             />
 
-            <div className="flex items-center justify-between text-sm text-slate-600">
+            <div className="flex items-center justify-between text-sm text-[#567268]">
               <span>
                 Page {page} of {preview.totalPages} ({preview.totalRows.toLocaleString()} total rows)
               </span>
@@ -378,7 +378,7 @@ export default function WorkspacePage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => handleChangePage(page - 1)}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-md border border-[#cfe0d8] bg-white px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#f6fbf8] disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -386,7 +386,7 @@ export default function WorkspacePage() {
                   type="button"
                   disabled={page >= preview.totalPages}
                   onClick={() => handleChangePage(page + 1)}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-md border border-[#cfe0d8] bg-white px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#f6fbf8] disabled:opacity-40"
                 >
                   Next
                 </button>
