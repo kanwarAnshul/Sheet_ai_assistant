@@ -14,13 +14,6 @@ COPY api ./api
 
 RUN npm run build --workspace=@sheetagent/shared && npm run build --workspace=@sheetagent/api
 
-# Install Chromium for Playwright HTML -> PDF export (shared browsers path so
-# the runtime can execute as the unprivileged node user)
-ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN npx --workspace=@sheetagent/api playwright install chromium \
-    && npx --workspace=@sheetagent/api playwright install-deps chromium \
-    && chmod -R a+rX /ms-playwright
-
 ENV NODE_ENV=production
 ENV PORT=4000
 EXPOSE 4000
