@@ -176,7 +176,6 @@
     "lazystream": "^1.0.1",
     "lie": "^3.3.0",
     "lightningcss": "^1.33.0",
-    "lightningcss-win32-x64-msvc": "^1.33.0",
     "listenercount": "^1.0.1",
     "lodash.defaults": "^4.2.0",
     "lodash.difference": "^4.5.0",
