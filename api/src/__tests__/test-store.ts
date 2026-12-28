@@ -47,6 +47,7 @@ export function makeTestEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     agentRunTimeoutMs: 90_000,
     redisUrl: "",
     workerConcurrency: 2,
+    localRunnerAsync: false,
     workerMode: "",
     cloudRunJobName: "",
     gcpProjectId: "",

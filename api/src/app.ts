@@ -47,6 +47,7 @@ export function createApp(deps: {
           store,
           getAdapter,
           timeoutMs: env.agentRunTimeoutMs,
+          asyncFireAndForget: env.localRunnerAsync,
         }));
 
   const app = express();

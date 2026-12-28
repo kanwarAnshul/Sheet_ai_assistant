@@ -57,6 +57,9 @@ export interface AppEnv {
   /** Full Cloud Run Job resource name: projects/<p>/locations/<l>/jobs/<j>. */
   cloudRunJobName: string;
   gcpProjectId: string;
+  /** Single-instance hosts (e.g. Render free): run agent tasks in-process
+   *  but return immediately (202 + polling) instead of blocking the POST. */
+  localRunnerAsync: boolean;
 }
 
 /** Parse AI_FALLBACKS like "gemini:gemini-2.5-flash-lite,ollama:qwen2.5:3b" (split on first colon; model names may contain colons). */
@@ -125,6 +128,7 @@ export function loadEnv(): AppEnv {
     museApiKey: process.env.MUSE_API_KEY || "",
     redisUrl: process.env.REDIS_URL || "",
     workerConcurrency: parsePositiveInt(process.env.WORKER_CONCURRENCY, 2),
+    localRunnerAsync: process.env.LOCAL_RUNNER_ASYNC === "true",
     workerMode: process.env.WORKER_MODE || "",
     cloudRunJobName: process.env.CLOUD_RUN_JOB_NAME || "",
     gcpProjectId: process.env.GCP_PROJECT_ID || "",

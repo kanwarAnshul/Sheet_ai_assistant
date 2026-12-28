@@ -1,9 +1,9 @@
 ﻿services:
-  # API (web) â€” receives HTTP traffic. Uses Redis queue when REDIS_URL is set.
-  # This service runs API + worker in one free web instance (Render free tier
-  # does not include background workers). The worker requires REDIS_URL; if you
-  # deploy without Redis, remove "node dist/worker.js &" and the API will run
-  # agent tasks inline (LocalTaskRunner).
+  # API (web) - receives HTTP traffic. Render free tier has no background
+  # workers, so this single free web instance runs the API with the
+  # in-process LocalTaskRunner in async mode (LOCAL_RUNNER_ASYNC=true):
+  # POST /tasks returns 202 immediately and the run executes in-process
+  # while the client polls. Do NOT set REDIS_URL on this service.
   - type: web
     name: sheetagent-api
     runtime: docker
@@ -14,7 +14,7 @@
     dockerfilePath: ./api/Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    dockerCommand: node dist/index.js
+    dockerCommand: node api/dist/index.js
     envVars:
       - key: NODE_ENV
         value: production
@@ -22,8 +22,8 @@
         value: "4000"
       - key: CORS_ORIGIN
         sync: false
-      - key: REDIS_URL
-        sync: false
+      - key: LOCAL_RUNNER_ASYNC
+        value: "true"
       - key: WORKER_CONCURRENCY
         value: "2"
       - key: SUPABASE_URL
@@ -57,7 +57,7 @@
       - key: MUSE_API_KEY
         sync: false
       - key: AGENT_RUN_TIMEOUT_MS
-        value: "600000"
+        value: "300000"
       - key: AI_FALLBACKS
         sync: false
       - key: MAX_FILE_SIZE_MB

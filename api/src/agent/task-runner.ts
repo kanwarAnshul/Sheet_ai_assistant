@@ -110,6 +110,9 @@ export class LocalTaskRunner implements TaskRunner {
       store: DataStore;
       getAdapter: () => ModelAdapter;
       timeoutMs: number;
+      /** Fire-and-forget execution (single-instance free hosts): enqueue
+       *  resolves immediately with status "running"; clients poll. */
+      asyncFireAndForget?: boolean;
     }
   ) {}
 
@@ -124,7 +127,7 @@ export class LocalTaskRunner implements TaskRunner {
     entry.abortController = new AbortController();
     this.registry.set(state.taskId, entry);
 
-    await executeAgentRun({
+    const run = executeAgentRun({
       state: entry.state,
       store: this.deps.store,
       adapter: this.deps.getAdapter(),
@@ -134,6 +137,13 @@ export class LocalTaskRunner implements TaskRunner {
         entry.emitter.emit("event", event);
       },
     });
+    if (this.deps.asyncFireAndForget) {
+      void run.catch((err) => {
+        console.error(`[local-runner] task ${state.taskId} failed:`, err);
+      });
+      return;
+    }
+    await run;
   }
 
   async putState(state: AgentLoopState): Promise<void> {
