@@ -6,6 +6,7 @@ import {
   NimAdapter,
   HfAdapter,
   MuseAdapter,
+  FallbackModelAdapter,
   createModelAdapter,
 } from "../agent/adapter";
 import { makeTestEnv } from "./test-store";
@@ -116,7 +117,11 @@ describe("createModelAdapter — provider wiring (no network calls)", () => {
         openrouterApiKey: "valid-openrouter-key",
       })
     );
-    expect(adapter).toBeInstanceOf(OpenRouterAdapter);
+    // Verified OpenRouter fallbacks are always appended, so a valid
+    // OpenRouter key yields a chain headed by the configured model.
+    expect(adapter).toBeInstanceOf(FallbackModelAdapter);
+    const first = (adapter as unknown as { adapters: unknown[] }).adapters[0];
+    expect(first).toBeInstanceOf(OpenRouterAdapter);
     expect((adapter as OpenRouterAdapter).provider).toBe("openrouter");
   });
 
@@ -143,7 +148,10 @@ describe("createModelAdapter — provider wiring (no network calls)", () => {
         nimApiKey: "valid-nvapi-key",
       })
     );
-    expect(adapter).toBeInstanceOf(NimAdapter);
+    // Verified NIM fallbacks are always appended (see OpenRouter case).
+    expect(adapter).toBeInstanceOf(FallbackModelAdapter);
+    const first = (adapter as unknown as { adapters: unknown[] }).adapters[0];
+    expect(first).toBeInstanceOf(NimAdapter);
     expect((adapter as NimAdapter).provider).toBe("nim");
   });
 

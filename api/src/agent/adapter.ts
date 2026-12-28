@@ -643,26 +643,51 @@ function buildAdapter(
   return null;
 }
 
+/**
+ * Models retired by their providers (404/410 for everyone, verified against
+ * the live APIs). Filtered out of any configured chain so a stale
+ * AI_MODEL/AI_FALLBACKS env can never resurrect a dead chain; the verified
+ * defaults appended below then take over.
+ */
+const DEAD_MODEL_SPECS = new Set([
+  "gemini:gemini-2.5-flash-lite",
+  "gemini:gemini-2.5-flash",
+  "gemini:gemini-2.0-flash",
+  "gemini:gemini-2.0-flash-lite",
+  "openrouter:google/gemma-3-27b-it:free",
+  "openrouter:meta-llama/llama-3.3-70b-instruct:free",
+  "openrouter:deepseek/deepseek-r1:free",
+  "nim:meta/llama-3.1-70b-instruct",
+  "nim:meta/llama-3.3-70b-instruct",
+  "cloudflare:@cf/meta/llama-3.1-8b-instruct-fast",
+  "hf:Qwen/Qwen2.5-72B-Instruct",
+]);
+
+/** Cross-provider fallbacks verified live against the hosted APIs. Always
+ *  appended (deduped) so runs survive stale env chains and per-model quota. */
+const VERIFIED_DEFAULT_FALLBACKS: Array<{ provider: AiAdapterName; model: string }> = [
+  { provider: "gemini", model: "gemini-3.5-flash" },
+  { provider: "openrouter", model: "liquid/lfm-3-1.7b:free" },
+  { provider: "openrouter", model: "nvidia/nemotron-3.5-lightning:free" },
+  { provider: "nim", model: "qwen/qwen4-35b-a3b" },
+  { provider: "nim", model: "nvidia/nemotron-3.5-lightning-30b-a3b" },
+];
+
 export function createModelAdapter(env: AppEnv): ModelAdapter {
+  const isDead = (s: { provider: string; model: string }) =>
+    DEAD_MODEL_SPECS.has(`${s.provider}:${s.model}`);
   const specs: Array<{ provider: AiAdapterName; model: string }> = [
     { provider: env.aiProvider, model: env.aiModel },
     ...env.aiFallbacks,
-  ];
+  ].filter((s) => !isDead(s));
 
-  if (env.aiFallbacks.length === 0) {
-    // No explicit fallbacks configured: fall back across the free-tier Gemini
-    // models when the primary is Gemini; when local Ollama is primary, let a
-    // hosted Gemini free-tier model take over if Ollama dies (real key only).
-    if (env.aiProvider === "gemini") {
-      for (const model of DEFAULT_GEMINI_FREE_MODELS) {
-        specs.push({ provider: "gemini", model });
-      }
-    } else {
-      for (const model of DEFAULT_GEMINI_FREE_MODELS) {
-        specs.push({ provider: "gemini", model });
-      }
-    }
+  // Always append the verified hosted fallbacks (incl. the free Gemini tier
+  // when no explicit fallbacks are configured): a stale env chain can then
+  // never leave a run with only retired/unreachable models.
+  for (const model of DEFAULT_GEMINI_FREE_MODELS) {
+    specs.push({ provider: "gemini", model });
   }
+  specs.push(...VERIFIED_DEFAULT_FALLBACKS);
 
   const seen = new Set<string>();
   const adapters: ModelAdapter[] = [];
