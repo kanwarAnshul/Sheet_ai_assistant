@@ -400,9 +400,9 @@ export default function HomePage() {
                 className="aspect-video w-full object-cover"
                 controls
                 preload="metadata"
-                poster="/videos/sheetagent-demo-poster.svg"
+                poster="/videos/sheetkrova-demo-poster.svg"
               >
-                <source src="/videos/sheetagent-demo.mp4" type="video/mp4" />
+                <source src="/videos/sheetkrova-demo.mp4" type="video/mp4" />
                 Your browser does not support the video tag.
               </video>
             </div>
