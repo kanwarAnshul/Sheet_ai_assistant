@@ -3,6 +3,7 @@ import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { createModelAdapter, type ModelAdapter } from "./agent/adapter";
 import {
+  CloudRunJobTaskRunner,
   LocalTaskRunner,
   RedisTaskRunner,
   type TaskRunner,
@@ -38,9 +39,11 @@ export function createApp(deps: {
   const redis = env.redisUrl ? createRedisConnection(env.redisUrl) : undefined;
   const runner: TaskRunner =
     deps.taskRunner ??
-    (env.redisUrl
-      ? new RedisTaskRunner(env.redisUrl)
-      : new LocalTaskRunner({
+    (env.workerMode === "cloudrun-job" && env.redisUrl && env.cloudRunJobName
+      ? new CloudRunJobTaskRunner(env.redisUrl, env.cloudRunJobName)
+      : env.redisUrl
+        ? new RedisTaskRunner(env.redisUrl)
+        : new LocalTaskRunner({
           store,
           getAdapter,
           timeoutMs: env.agentRunTimeoutMs,

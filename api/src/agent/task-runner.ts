@@ -4,6 +4,7 @@ import type { Redis } from "ioredis";
 import type { ModelAdapter } from "./adapter";
 import { runAgentLoop, type AgentLoopState } from "./loop";
 import { TaskRegistry } from "./registry";
+import { runCloudRunJob } from "../lib/cloudrun";
 import { createRedisConnection } from "../lib/redis";
 import type { DataStore } from "../lib/supabase";
 
@@ -264,5 +265,32 @@ export class RedisTaskRunner implements TaskRunner {
     await this.queue.close().catch(() => {});
     await this.redis.quit().catch(() => {});
     await this.subscriber.quit().catch(() => {});
+  }
+}
+
+/**
+ * Serverless mode (Google Cloud Run): snapshots/events/abort still flow
+ * through Redis (e.g. Upstash), but instead of a BullMQ queue + long-lived
+ * worker processes, each enqueue starts a one-shot Cloud Run Job execution
+ * with TASK_ID set. The Job runs dist/worker.js in single-task mode
+ * (see worker.ts) and scales to zero when idle.
+ */
+export class CloudRunJobTaskRunner extends RedisTaskRunner {
+  constructor(
+    private readonly redisUrl: string,
+    private readonly jobName: string
+  ) {
+    super(redisUrl);
+  }
+
+  override async enqueue(state: AgentLoopState): Promise<void> {
+    const redis = createRedisConnection(this.redisUrl);
+    try {
+      await saveTaskSnapshot(redis, state);
+      await redis.del(taskAbortKey(state.taskId));
+    } finally {
+      await redis.quit().catch(() => {});
+    }
+    await runCloudRunJob(this.jobName, state.taskId);
   }
 }

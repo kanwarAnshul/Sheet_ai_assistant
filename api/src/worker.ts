@@ -32,6 +32,49 @@ async function main() {
     `[worker] model chain ready (provider=${adapter.provider}, hosted=${adapter.isHosted}, concurrency=${env.workerConcurrency})`
   );
 
+  // Single-task mode (Cloud Run Job): TASK_ID env is set per execution by
+  // the API (see CloudRunJobTaskRunner). Run exactly one task, then exit.
+  const singleTaskId = process.env.TASK_ID;
+  if (singleTaskId) {
+    const redis = createRedisConnection(env.redisUrl);
+    try {
+      const state = await loadTaskSnapshot(redis, singleTaskId);
+      if (!state) {
+        console.warn(`[worker] no state snapshot for task ${singleTaskId}; skipping`);
+        return;
+      }
+      const abortController = new AbortController();
+      const poll = setInterval(async () => {
+        try {
+          if (await redis.exists(taskAbortKey(singleTaskId))) {
+            abortController.abort();
+          }
+        } catch {
+          // transient Redis hiccup: keep polling
+        }
+      }, 1000);
+      try {
+        const final = await executeAgentRun({
+          state,
+          store,
+          adapter,
+          signal: abortController.signal,
+          timeoutMs: env.agentRunTimeoutMs,
+          onEvent: async (event: TaskEvent) => {
+            await redis.publish(taskEventsChannel(singleTaskId), JSON.stringify(event));
+          },
+          onSnapshot: (s) => saveTaskSnapshot(redis, s),
+        });
+        console.log(`[worker] task ${singleTaskId} finished: ${final.status}`);
+      } finally {
+        clearInterval(poll);
+      }
+    } finally {
+      await redis.quit().catch(() => {});
+    }
+    return;
+  }
+
   const redis = createRedisConnection(env.redisUrl);
   const dlq = new Queue("sheetagent-agent-dlq", {
     connection: createRedisConnection(env.redisUrl),

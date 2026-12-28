@@ -52,6 +52,11 @@ export interface AppEnv {
   /** e.g. redis://redis:6379/0 — enables the queued multi-instance mode. Empty = in-process local mode. */
   redisUrl: string;
   workerConcurrency: number;
+  /** "cloudrun-job" = enqueue triggers a per-task Cloud Run Job execution (serverless workers). */
+  workerMode: string;
+  /** Full Cloud Run Job resource name: projects/<p>/locations/<l>/jobs/<j>. */
+  cloudRunJobName: string;
+  gcpProjectId: string;
 }
 
 /** Parse AI_FALLBACKS like "gemini:gemini-2.5-flash-lite,ollama:qwen2.5:3b" (split on first colon; model names may contain colons). */
@@ -120,5 +125,8 @@ export function loadEnv(): AppEnv {
     museApiKey: process.env.MUSE_API_KEY || "",
     redisUrl: process.env.REDIS_URL || "",
     workerConcurrency: parsePositiveInt(process.env.WORKER_CONCURRENCY, 2),
+    workerMode: process.env.WORKER_MODE || "",
+    cloudRunJobName: process.env.CLOUD_RUN_JOB_NAME || "",
+    gcpProjectId: process.env.GCP_PROJECT_ID || "",
   };
 }

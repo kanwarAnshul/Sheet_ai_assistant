@@ -7,6 +7,7 @@ COPY tsconfig.base.json ./
 COPY shared/package.json ./shared/
 COPY api/package.json ./api/
 
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 RUN npm install --legacy-peer-deps
 
 COPY shared ./shared
