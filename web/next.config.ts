@@ -12,6 +12,7 @@ const monorepoRoot =
 const nextConfig: NextConfig = {
   // Static export so Cloudflare Pages can serve web/out directly.
   output: "export",
+  trailingSlash: true,
   images: { unoptimized: true },
   transpilePackages: ["@sheetagent/shared"],
   outputFileTracingRoot: monorepoRoot,
