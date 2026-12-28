@@ -220,6 +220,23 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Hero showcase banner */}
+      <section className="border-b border-[#dbeae3] bg-white">
+        <div className="container-page py-12 lg:py-16">
+          <h2 className="sr-only">SheetKrova — Clean, Organize, Power Your Data</h2>
+          <div className="relative mx-auto max-w-6xl">
+            <div className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-linear-to-tr from-[#d8efe4]/70 via-transparent to-[#e8f6ef]/80 blur-2xl" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/sheetkrova-hero-banner.jpg"
+              alt="SheetKrova — Clean, Organize, Power Your Data. AI-powered data cleaning dashboard showing duplicate rows removed and a cell fixed, with a Version 4 review panel."
+              className="relative w-full rounded-[2rem] border border-[#dbeae3] shadow-[0_24px_60px_rgba(22,50,42,0.12)]"
+              loading="eager"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Trust strip */}
       <section className="border-b border-[#dbeae3] bg-white">
         <div className="container-page grid gap-6 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#e5eee9]">
