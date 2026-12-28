@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchCurrentUser, signUp } from "@/lib/api";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { LogoMark } from "@/components/Logo";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -69,8 +70,8 @@ export default function SignUpPage() {
         <div className="grid w-full overflow-hidden rounded-3xl border border-[#dbeae3] bg-white shadow-[0_20px_50px_rgba(22,50,42,0.08)] lg:grid-cols-2">
           <div className="flex flex-col justify-center p-8 sm:p-10 lg:p-12">
             <Link href="/" className="mb-8 inline-flex items-center gap-2.5 self-start">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#1f8f6a] text-sm font-bold text-white">SA</span>
-              <span className="text-lg font-semibold tracking-tight text-[#16322a]">Sheet<span className="text-[#1f8f6a]">Agent</span></span>
+              <LogoMark className="h-11 w-11 drop-shadow-[0_4px_10px_rgba(15,61,46,0.3)]" />
+              <span className="text-xl font-bold tracking-tight text-[#16322a]">Sheet<span className="text-[#1f8f6a]">Agent</span></span>
             </Link>
 
             <p className="section-label">Get started</p>

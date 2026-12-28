@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { LogoMark } from "@/components/Logo";
 
 interface AppHeaderProps {
   userName?: string | null;
@@ -33,9 +34,7 @@ export function AppHeader({ userName, userRole }: AppHeaderProps) {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-7">
           <Link href="/files" className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#1f8f6a] text-sm font-bold text-white shadow-sm">
-              SA
-            </span>
+            <LogoMark className="h-10 w-10 drop-shadow-[0_4px_10px_rgba(15,61,46,0.3)]" />
             <span className="text-lg font-semibold tracking-tight text-[#16322a]">
               Sheet<span className="text-[#1f8f6a]">Agent</span>
             </span>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoMark } from "@/components/Logo";
 
 export function SiteFooter() {
   return (
@@ -7,12 +8,7 @@ export function SiteFooter() {
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#1f8f6a] text-white shadow-[0_4px_12px_rgba(31,143,106,0.25)]">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
-                  <path d="M3.5 9.5h17M9.5 9.5V20M15 9.5V20" />
-                </svg>
-              </span>
+              <LogoMark className="h-10 w-10 drop-shadow-[0_4px_10px_rgba(15,61,46,0.25)]" />
               <span className="text-lg font-bold tracking-tight text-[#16322a]">
                 Sheet<span className="text-[#1f8f6a]">Agent</span>
               </span>

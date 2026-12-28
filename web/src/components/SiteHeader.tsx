@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { LogoMark } from "@/components/Logo";
 
 const links = [
   { href: "#features", label: "Features" },
@@ -17,12 +18,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-[#dbeae3] bg-white/90 backdrop-blur-md">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link href="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setOpen(false)}>
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#1f8f6a] text-white shadow-[0_4px_12px_rgba(31,143,106,0.25)]">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
-              <path d="M3.5 9.5h17M9.5 9.5V20M15 9.5V20" />
-            </svg>
-          </span>
+          <LogoMark className="h-10 w-10 drop-shadow-[0_4px_10px_rgba(15,61,46,0.35)]" />
           <span className="text-lg font-bold tracking-tight text-[#16322a]">
             Sheet<span className="text-[#1f8f6a]">Agent</span>
           </span>

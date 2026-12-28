@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchCurrentUser, ApiError } from "@/lib/api";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { LogoMark } from "@/components/Logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -55,8 +56,8 @@ export default function LoginPage() {
         <div className="grid w-full overflow-hidden rounded-3xl border border-[#334155] bg-[#1e293b] shadow-[0_20px_50px_rgba(0,0,0,0.4)] lg:grid-cols-2">
           <div className="flex flex-col justify-center p-8 sm:p-10 lg:p-12">
             <Link href="/" className="mb-8 inline-flex items-center gap-2.5 self-start">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#3b82f6] text-sm font-bold text-white">SA</span>
-              <span className="text-lg font-semibold tracking-tight text-[#f1f5f9]">Sheet<span className="text-[#3b82f6]">Agent</span></span>
+              <LogoMark variant="light" className="h-11 w-11 drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]" />
+              <span className="text-xl font-bold tracking-tight text-[#f1f5f9]">Sheet<span className="text-[#F5B82E]">Agent</span></span>
             </Link>
 
             <p className="section-label">Welcome back</p>
