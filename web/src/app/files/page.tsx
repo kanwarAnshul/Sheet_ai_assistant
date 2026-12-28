@@ -9,12 +9,28 @@ import {
   ApiError,
   createBlankSpreadsheet,
   deleteFileById,
+  downloadOriginal,
   fetchCurrentUser,
   importGoogleSheet,
   listFiles,
   startTask,
   uploadSpreadsheet,
 } from "@/lib/api";
+
+const ACCEPTED_UPLOAD_TYPES = ".xlsx,.csv,.pdf,.docx,.txt,.md,.json,.png,.jpg,.jpeg,.webp,.gif";
+
+function fileKindBadge(name: string): { label: string; className: string } {
+  const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+  if (ext === "xlsx" || ext === "csv")
+    return { label: ext.toUpperCase(), className: "bg-[#e7f5ef] text-[#167557] border-[#bfe5d4]" };
+  if (ext === "pdf")
+    return { label: "PDF", className: "bg-[#fdecec] text-[#b91c1c] border-[#f2d6d6]" };
+  if (ext === "docx")
+    return { label: "DOCX", className: "bg-[#e8eefc] text-[#1d4ed8] border-[#c7d7f8]" };
+  if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext))
+    return { label: "IMG", className: "bg-[#fdf3e0] text-[#975a16] border-[#f0deb8]" };
+  return { label: ext.toUpperCase() || "TXT", className: "bg-[#eef3f1] text-[#3f5f55] border-[#dbeae3]" };
+}
 
 export default function FilesPage() {
   const router = useRouter();
@@ -159,10 +175,12 @@ export default function FilesPage() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-[#16322a]">
-              Your spreadsheets
+              Your files
             </h1>
-            <p className="mt-1 text-sm text-[#567268]">
-              Paste a Google Sheet link or upload `.xlsx` / `.csv` (up to 10 MB, 50,000 rows). Originals are never overwritten.
+            <p className="mt-1 max-w-2xl text-sm text-[#567268]">
+              Upload Excel (`.xlsx`, `.csv`), documents (`.pdf`, `.docx`, `.txt`, `.md`, `.json`), or
+              images (`.png`, `.jpg`, `.webp`, `.gif`) — up to 10 MB. Documents open as a sheet you can
+              preview, edit with AI, and export. Originals are never overwritten.
             </p>
           </div>
 
@@ -170,7 +188,7 @@ export default function FilesPage() {
             <span>{uploading ? "Uploading..." : "Upload file"}</span>
             <input
               type="file"
-              accept=".xlsx,.csv"
+              accept={ACCEPTED_UPLOAD_TYPES}
               className="sr-only"
               disabled={uploading}
               onChange={handleFileUpload}
@@ -289,7 +307,7 @@ export default function FilesPage() {
             <div className="p-8 text-center text-sm text-[#6a857c]">Loading files...</div>
           ) : files.length === 0 ? (
             <div className="p-10 text-center text-sm text-[#6a857c]">
-              No files yet. Paste a Google Sheet link, upload an `.xlsx` / `.csv` file, or create a blank sheet above.
+              No files yet. Paste a Google Sheet link, upload a spreadsheet, document, or image, or create a blank sheet above.
             </div>
           ) : (
             <ul className="divide-y divide-[#e3ece8]">
@@ -299,12 +317,19 @@ export default function FilesPage() {
                   className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 hover:bg-[#f6fbf8]/70"
                 >
                   <div>
-                    <Link
-                      href={`/workspace/${file.id}`}
-                      className="text-sm font-semibold text-[#16322a] hover:underline"
-                    >
-                      {file.name}
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/workspace/${file.id}`}
+                        className="text-sm font-semibold text-[#16322a] hover:underline"
+                      >
+                        {file.name}
+                      </Link>
+                      <span
+                        className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${fileKindBadge(file.name).className}`}
+                      >
+                        {fileKindBadge(file.name).label}
+                      </span>
+                    </div>
                     <p className="mt-0.5 text-xs text-[#6a857c]">
                       Version {file.latest_version ?? 1} · Uploaded{" "}
                       {new Date(file.created_at).toLocaleString()}
@@ -312,6 +337,17 @@ export default function FilesPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadOriginal(file.id, file.name).catch((err) =>
+                          setError(err instanceof Error ? err.message : "Download failed.")
+                        )
+                      }
+                      className="rounded-md border border-[#cfe0d8] px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#edf5f1]"
+                    >
+                      Original
+                    </button>
                     <Link
                       href={`/workspace/${file.id}`}
                       className="rounded-md border border-[#cfe0d8] px-3 py-1.5 text-xs font-medium text-[#3f5f55] hover:bg-[#edf5f1]"

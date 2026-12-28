@@ -20,6 +20,7 @@ import { fetchGoogleSheet, parseGoogleSheetUrl } from "../engine/google-sheet";
 import {
   createBlankWorkbookBuffer,
   getAllowedExtension,
+  getContentTypeForExtension,
   getSheetMeta,
   parseSpreadsheetBuffer,
   sanitizeFilename,
@@ -95,10 +96,7 @@ export function createFilesRouter(store: DataStore, env: AppEnv) {
           });
 
           const objectKey = `${userId}/${crypto.randomUUID()}/v1${ext}`;
-          const contentType =
-            ext === ".csv"
-              ? "text/csv"
-              : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+          const contentType = getContentTypeForExtension(ext);
 
           const { file, version } = await store.createFileWithVersion({
             ownerId: userId,
@@ -297,6 +295,31 @@ export function createFilesRouter(store: DataStore, env: AppEnv) {
         totalPages,
         warnings: workbook.warnings,
       });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /files/:id/download - the stored original bytes (any supported type)
+  router.get("/:id/download", async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const idResult = fileIdParamSchema.safeParse(req.params);
+      if (!idResult.success) {
+        throw new HttpError(400, "Invalid file ID.", "VALIDATION_ERROR");
+      }
+      const file = await assertFileOwnership(store, idResult.data.id, req.user!.id);
+      const latestVersion = await store.getLatestVersion(file.id);
+      if (!latestVersion) {
+        throw new HttpError(404, "No version found for this file.", "NOT_FOUND");
+      }
+      const buffer = await store.downloadFile(latestVersion.storage_path);
+      const ext = path.extname(latestVersion.storage_path) || path.extname(file.name);
+      res.setHeader("Content-Type", getContentTypeForExtension(ext));
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${sanitizeFilename(file.name)}"`
+      );
+      res.send(buffer);
     } catch (err) {
       next(err);
     }

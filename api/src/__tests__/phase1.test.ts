@@ -211,11 +211,12 @@ describe("Phase 1 API", () => {
       .attach("file", Buffer.from("fake"), "macro.xlsm");
     expect(xlsm.status).toBe(400);
 
-    const txt = await request(app)
+    const exe = await request(app)
       .post("/files")
       .set("Authorization", "Bearer token-alice")
-      .attach("file", Buffer.from("hello"), "notes.txt");
-    expect(txt.status).toBe(400);
+      .attach("file", Buffer.from("hello"), "notes.exe");
+    expect(exe.status).toBe(400);
+    expect(exe.body.code).toBe("INVALID_FILE_TYPE");
 
     const vbaXlsx = await request(app)
       .post("/files")

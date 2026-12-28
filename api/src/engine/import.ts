@@ -1,6 +1,8 @@
 import path from "node:path";
 import ExcelJS from "exceljs";
+import mammoth from "mammoth";
 import Papa from "papaparse";
+import { PDFParse } from "pdf-parse";
 import type { CellValue, SheetMeta } from "@sheetagent/shared";
 import { HttpError } from "../lib/errors";
 
@@ -15,28 +17,67 @@ export interface ParsedSheet {
 export interface ParsedWorkbook {
   sheets: ParsedSheet[];
   warnings: string[];
-  format: "xlsx" | "csv";
+  format: "xlsx" | "csv" | "document" | "image";
 }
 
 const VBA_MARKER = Buffer.from("vbaProject.bin", "utf8");
 const CHART_MARKER = Buffer.from("xl/charts/", "utf8");
 const PIVOT_MARKER = Buffer.from("xl/pivotTables/", "utf8");
 
-export function getAllowedExtension(filename: string): ".xlsx" | ".csv" {
-  const ext = path.extname(filename).toLowerCase();
-  if (ext === ".xlsx" || ext === ".csv") {
+export const SPREADSHEET_EXTENSIONS = [".xlsx", ".csv"] as const;
+export const DOCUMENT_EXTENSIONS = [".pdf", ".docx", ".txt", ".md", ".json"] as const;
+export const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".gif"] as const;
+
+export type UploadExtension =
+  | (typeof SPREADSHEET_EXTENSIONS)[number]
+  | (typeof DOCUMENT_EXTENSIONS)[number]
+  | (typeof IMAGE_EXTENSIONS)[number];
+
+const CONTENT_TYPES: Record<string, string> = {
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".csv": "text/csv",
+  ".pdf": "application/pdf",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
+
+export function getContentTypeForExtension(ext: string): string {
+  return CONTENT_TYPES[ext.toLowerCase()] || "application/octet-stream";
+}
+
+export function getAllowedExtension(filename: string): UploadExtension {
+  const ext = path.extname(filename).toLowerCase() as UploadExtension;
+  if (
+    (SPREADSHEET_EXTENSIONS as readonly string[]).includes(ext) ||
+    (DOCUMENT_EXTENSIONS as readonly string[]).includes(ext) ||
+    (IMAGE_EXTENSIONS as readonly string[]).includes(ext)
+  ) {
     return ext;
   }
-  if (ext === ".xlsm" || ext === ".xlsb") {
+  if (ext === (".xlsm" as UploadExtension) || ext === (".xlsb" as UploadExtension)) {
     throw new HttpError(
       400,
       "Macro-enabled Excel files are not allowed. Upload a .xlsx or .csv file.",
       "INVALID_FILE_TYPE"
     );
   }
+  if (ext === (".xls" as UploadExtension) || ext === (".doc" as UploadExtension)) {
+    throw new HttpError(
+      400,
+      "Legacy .xls/.doc files are not supported. Save and upload as .xlsx or .docx instead.",
+      "INVALID_FILE_TYPE"
+    );
+  }
   throw new HttpError(
     400,
-    "Only .xlsx and .csv files are accepted.",
+    "Unsupported file type. Accepted: Excel (.xlsx, .csv), documents (.pdf, .docx, .txt, .md, .json), images (.png, .jpg, .webp, .gif).",
     "INVALID_FILE_TYPE"
   );
 }
@@ -116,6 +157,127 @@ function normalizeColumns(headerRow: CellValue[], minWidth: number): string[] {
   return columns;
 }
 
+const EXCEL_CELL_LIMIT = 32000;
+
+function textToSheet(
+  text: string,
+  sheetName: string,
+  maxRows: number,
+  warnings: string[]
+): ParsedSheet {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
+  // Drop a single trailing empty line produced by a final newline.
+  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+
+  if (lines.length > maxRows) {
+    throw new HttpError(
+      400,
+      `Document contains ${lines.length.toLocaleString()} lines, exceeding the ${maxRows.toLocaleString()} row limit.`,
+      "TOO_MANY_ROWS"
+    );
+  }
+
+  let truncated = 0;
+  const rows: CellValue[][] = lines.map((line) => {
+    if (line.length > EXCEL_CELL_LIMIT) {
+      truncated += 1;
+      return [line.slice(0, EXCEL_CELL_LIMIT)];
+    }
+    return [line];
+  });
+  if (truncated > 0) {
+    warnings.push(
+      `${truncated} line(s) exceeded the Excel cell size limit and were truncated for preview/agent use.`
+    );
+  }
+  return { name: sheetName, columns: ["Text"], rows };
+}
+
+function jsonToSheet(text: string, maxRows: number, warnings: string[]): ParsedSheet {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    warnings.push("File has a .json extension but is not valid JSON; treating it as plain text.");
+    return textToSheet(text, "Text", maxRows, warnings);
+  }
+
+  if (Array.isArray(data) && data.length > 0) {
+    if (data.length > maxRows) {
+      throw new HttpError(
+        400,
+        `JSON array contains ${data.length.toLocaleString()} items, exceeding the ${maxRows.toLocaleString()} row limit.`,
+        "TOO_MANY_ROWS"
+      );
+    }
+    if (data.every((v) => v !== null && typeof v !== "object")) {
+      return { name: "Data", columns: ["Value"], rows: data.map((v) => [v as CellValue]) };
+    }
+    const keys: string[] = [];
+    for (const item of data) {
+      if (item && typeof item === "object") {
+        for (const k of Object.keys(item as Record<string, unknown>)) {
+          if (!keys.includes(k)) keys.push(k);
+        }
+      }
+    }
+    if (keys.length > 0) {
+      const rows = data.map((item) =>
+        keys.map((k) => {
+          const v = (item as Record<string, unknown> | null)?.[k];
+          if (v === null || v === undefined) return null;
+          return typeof v === "object" ? JSON.stringify(v) : (v as CellValue);
+        })
+      );
+      return { name: "Data", columns: keys, rows };
+    }
+  }
+
+  return textToSheet(JSON.stringify(data, null, 2), "Data", maxRows, warnings);
+}
+
+async function pdfToText(buffer: Buffer): Promise<string> {
+  const parser = new PDFParse({ data: buffer });
+  try {
+    const result = await parser.getText();
+    return result.text || "";
+  } catch (err) {
+    throw new HttpError(
+      400,
+      `Could not read the PDF file. ${err instanceof Error ? err.message.slice(0, 160) : ""}`.trim(),
+      "INVALID_PDF"
+    );
+  } finally {
+    await parser.destroy().catch(() => {});
+  }
+}
+
+function imageDimensions(buffer: Buffer, ext: string): { width?: number; height?: number } {
+  try {
+    if (ext === ".png" && buffer.length >= 24) {
+      return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+    }
+    if (ext === ".gif" && buffer.length >= 10) {
+      return { width: buffer.readUInt16LE(6), height: buffer.readUInt16LE(8) };
+    }
+    if (ext === ".jpg" || ext === ".jpeg") {
+      let offset = 2;
+      while (offset + 9 < buffer.length) {
+        if (buffer[offset] !== 0xff) break;
+        const marker = buffer[offset + 1];
+        const len = buffer.readUInt16BE(offset + 2);
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) };
+        }
+        offset += 2 + len;
+      }
+    }
+  } catch {
+    // dimensions are best-effort metadata only
+  }
+  return {};
+}
+
 export async function parseSpreadsheetBuffer(params: {
   buffer: Buffer;
   filename: string;
@@ -138,6 +300,69 @@ export async function parseSpreadsheetBuffer(params: {
 
   const ext = getAllowedExtension(filename);
   const warnings: string[] = [];
+
+  // Documents (PDF/DOCX/TXT/MD/JSON): extract text into a one-sheet workbook
+  // so preview, export, and agent tasks work exactly like spreadsheets. The
+  // original bytes stay stored untouched and downloadable.
+  if ((DOCUMENT_EXTENSIONS as readonly string[]).includes(ext)) {
+    let sheet: ParsedSheet;
+    if (ext === ".pdf") {
+      const text = await pdfToText(buffer);
+      if (!text.trim()) {
+        warnings.push(
+          "No extractable text found in this PDF (it may be scanned images). The original PDF is stored and downloadable."
+        );
+      }
+      sheet = textToSheet(text, "Text", maxRows, warnings);
+    } else if (ext === ".docx") {
+      let text: string;
+      try {
+        const result = await mammoth.extractRawText({ buffer });
+        text = result.value || "";
+      } catch {
+        throw new HttpError(
+          400,
+          "Could not read the .docx file. Make sure it is a valid, unencrypted Word document.",
+          "INVALID_DOCX"
+        );
+      }
+      if (!text.trim()) {
+        warnings.push("No extractable text found in this document.");
+      }
+      sheet = textToSheet(text, "Text", maxRows, warnings);
+    } else if (ext === ".json") {
+      sheet = jsonToSheet(buffer.toString("utf8"), maxRows, warnings);
+    } else {
+      sheet = textToSheet(buffer.toString("utf8"), "Text", maxRows, warnings);
+    }
+    return { format: "document", warnings, sheets: [sheet] };
+  }
+
+  // Images: stored originals; the sheet carries file metadata (the image
+  // itself stays downloadable from the workspace in original quality).
+  if ((IMAGE_EXTENSIONS as readonly string[]).includes(ext)) {
+    const dims = imageDimensions(buffer, ext);
+    warnings.push(
+      "Image files are stored in original quality. Agent tasks can reference this image by name; download the original from the workspace."
+    );
+    return {
+      format: "image",
+      warnings,
+      sheets: [
+        {
+          name: "Image",
+          columns: ["Property", "Value"],
+          rows: [
+            ["Name", filename],
+            ["Type", getContentTypeForExtension(ext)],
+            ["Size (bytes)", buffer.length],
+            ...(dims.width !== undefined ? [["Width (px)", dims.width]] : []),
+            ...(dims.height !== undefined ? [["Height (px)", dims.height]] : []),
+          ],
+        },
+      ],
+    };
+  }
 
   if (ext === ".csv") {
     const text = buffer.toString("utf8");

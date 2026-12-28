@@ -221,6 +221,38 @@ export async function downloadExport(params: {
   URL.revokeObjectURL(url);
 }
 
+/** Download the stored original file (any supported upload type). */
+export async function downloadOriginal(fileId: string, fallbackName = "file"): Promise<void> {
+  const token = await getAccessToken();
+  const res = await fetch(`${API_BASE}/files/${encodeURIComponent(fileId)}/download`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!res.ok) {
+    const payload = await res.json().catch(() => ({}));
+    const err = payload as Partial<ApiErrorBody>;
+    throw new ApiError(
+      res.status,
+      err.error || `Download failed with status ${res.status}`,
+      err.code
+    );
+  }
+
+  const blob = await res.blob();
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const filenameMatch = /filename="([^"]+)"/i.exec(disposition);
+  const filename = filenameMatch?.[1] ?? fallbackName;
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export interface TaskApiResponse {
   task: TaskRecord;
   steps: TaskStepRecord[];
