@@ -264,7 +264,8 @@ export function executeAgentTool(params: {
 
     case "run_operation": {
       // Normalize common model mistakes: double-wrapped operation
-      // ({operation:{operation:{op:...}}}) or op fields passed directly.
+      // ({operation:{operation:{op:...}}}), op fields passed directly, and
+      // invented op names for trim/dedupe intent.
       let normalizedInput: unknown = rawInput;
       if (rawInput && typeof rawInput === "object") {
         const input = rawInput as Record<string, unknown>;
@@ -275,11 +276,51 @@ export function executeAgentTool(params: {
           normalizedInput = { operation: rawInput };
         }
       }
+      // Map invented trim/dedupe ops onto the real operations.
+      const opObj = (normalizedInput as { operation?: Record<string, unknown> } | null)
+        ?.operation;
+      if (opObj && typeof opObj.op === "string") {
+        const opName = opObj.op.toLowerCase();
+        if (["trim", "trim_whitespace", "trim_spaces", "whitespace"].includes(opName)) {
+          const sheetName = typeof opObj.sheet === "string" ? opObj.sheet : undefined;
+          const targetSheet = workbook.sheets.find((s) => s.name === sheetName) ?? workbook.sheets[0];
+          const cols =
+            Array.isArray(opObj.columns) && opObj.columns.length > 0
+              ? (opObj.columns as string[])
+              : targetSheet?.columns ?? [];
+          normalizedInput = {
+            operation: {
+              op: "clean",
+              sheet: sheetName ?? targetSheet?.name,
+              columns: cols,
+              trim: true,
+              ...(typeof opObj.case === "string" ? { case: opObj.case } : {}),
+            },
+          };
+        } else if (
+          ["remove_duplicates", "remove_duplicate_rows", "deduplicate", "unique"].includes(opName)
+        ) {
+          normalizedInput = {
+            operation: {
+              op: "dedupe",
+              sheet: opObj.sheet,
+              keys: Array.isArray(opObj.keys) ? opObj.keys : opObj.columns ?? [],
+              keep: opObj.keep === "last" ? "last" : "first",
+            },
+          };
+        }
+      }
       const parsed = runOperationInputSchema.safeParse(normalizedInput);
       if (!parsed.success) {
+        const receivedOp =
+          opObj && typeof opObj.op === "string" ? opObj.op : "(missing)";
+        const issues = parsed.error.issues
+          .slice(0, 3)
+          .map((i) => `${i.path.join(".") || "operation"}: ${i.message}`)
+          .join("; ");
         throw new HttpError(
           400,
-          "Invalid or unknown operation passed to run_operation.",
+          `Invalid operation "${receivedOp}" passed to run_operation. Valid ops: dedupe, clean, filter, sort, rename, reorder, drop, split, merge, fill, add_formula, lookup, group_summary, create_sheet. To trim whitespace use {"op":"clean","sheet":S,"columns":[...],"trim":true}. Problems: ${issues}`,
           "INVALID_OPERATION",
           parsed.error.flatten()
         );

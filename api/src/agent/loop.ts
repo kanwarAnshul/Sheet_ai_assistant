@@ -104,6 +104,10 @@ export async function runAgentLoop(params: RunAgentLoopParams): Promise<AgentLoo
   } = params;
 
   const deadline = Date.now() + timeoutMs;
+  // Abort in-flight model calls at the deadline instead of waiting for a
+  // slow provider to eventually respond (per-call timeouts also apply).
+  const deadlineSignal = AbortSignal.timeout(timeoutMs);
+  const effectiveSignal = signal ? AbortSignal.any([signal, deadlineSignal]) : deadlineSignal;
   state.status = "running";
   state.pendingQuestion = null;
   state.error = null;
@@ -132,7 +136,7 @@ export async function runAgentLoop(params: RunAgentLoopParams): Promise<AgentLoo
         systemPrompt: SHEET_AGENT_SYSTEM_PROMPT,
         messages: state.messages,
         tools: AGENT_TOOL_DEFINITIONS,
-        signal,
+        signal: effectiveSignal,
       });
     } catch (err) {
       if (signal?.aborted) {

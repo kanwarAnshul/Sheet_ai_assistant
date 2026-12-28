@@ -42,6 +42,18 @@ export interface ModelAdapter {
 }
 
 /**
+ * Per-call timeout: without it, a hanging provider stalls the whole run
+ * (fetch has no default timeout). 60s per model attempt bounds the damage;
+ * the fallback chain then moves on to the next model.
+ */
+export const MODEL_CALL_TIMEOUT_MS = 60_000;
+
+export function withCallTimeout(signal?: AbortSignal | null): AbortSignal {
+  const timeoutSignal = AbortSignal.timeout(MODEL_CALL_TIMEOUT_MS);
+  return signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
+}
+
+/**
  * Gemini REST API adapter (server-only GEMINI_API_KEY).
  * Supports standard function calling with JSON tool declarations.
  */
@@ -102,7 +114,7 @@ export class GeminiAdapter implements ModelAdapter {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: req.signal,
+      signal: withCallTimeout(req.signal),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: req.systemPrompt }] },
         contents,
@@ -214,7 +226,7 @@ export class OllamaAdapter implements ModelAdapter {
     const res = await fetch(`${this.baseUrl.replace(/\/$/, "")}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: req.signal,
+      signal: withCallTimeout(req.signal),
       body: JSON.stringify({
         model: this.model,
         messages,
@@ -306,7 +318,7 @@ abstract class OpenAiCompatAdapter implements ModelAdapter {
           Authorization: `Bearer ${this.apiKey}`,
           ...this.extraHeaders,
         },
-        signal: req.signal,
+        signal: withCallTimeout(req.signal),
         body: JSON.stringify({
           model: this.model,
           messages,
@@ -427,7 +439,7 @@ export class CloudflareAdapter implements ModelAdapter {
           "Content-Type": "application/json",
           Authorization: `Bearer ${this.apiToken}`,
         },
-        signal: req.signal,
+        signal: withCallTimeout(req.signal),
         body: JSON.stringify({
           messages,
           ...(req.tools.length > 0
