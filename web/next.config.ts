@@ -10,7 +10,9 @@ const monorepoRoot =
     : path.join(process.cwd(), "..");
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Static export so Cloudflare Pages can serve web/out directly.
+  output: "export",
+  images: { unoptimized: true },
   transpilePackages: ["@sheetagent/shared"],
   outputFileTracingRoot: monorepoRoot,
 };

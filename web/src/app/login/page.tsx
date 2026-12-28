@@ -50,18 +50,18 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f6fbf8] px-4 py-8">
+    <main className="min-h-screen bg-[#0f172a] px-4 py-8">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center justify-center">
-        <div className="grid w-full overflow-hidden rounded-3xl border border-[#dbeae3] bg-white shadow-[0_20px_50px_rgba(22,50,42,0.08)] lg:grid-cols-2">
+        <div className="grid w-full overflow-hidden rounded-3xl border border-[#334155] bg-[#1e293b] shadow-[0_20px_50px_rgba(0,0,0,0.4)] lg:grid-cols-2">
           <div className="flex flex-col justify-center p-8 sm:p-10 lg:p-12">
             <Link href="/" className="mb-8 inline-flex items-center gap-2.5 self-start">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#1f8f6a] text-sm font-bold text-white">SA</span>
-              <span className="text-lg font-semibold tracking-tight text-[#16322a]">Sheet<span className="text-[#1f8f6a]">Agent</span></span>
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#3b82f6] text-sm font-bold text-white">SA</span>
+              <span className="text-lg font-semibold tracking-tight text-[#f1f5f9]">Sheet<span className="text-[#3b82f6]">Agent</span></span>
             </Link>
 
             <p className="section-label">Welcome back</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#16322a]">Sign in to your workspace</h1>
-            <p className="mt-2 text-sm leading-6 text-[#5f7b72]">Access your files, run AI tasks, and review changes safely.</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#f1f5f9]">Sign in to your workspace</h1>
+            <p className="mt-2 text-sm leading-6 text-[#94a3b8]">Access your files, run AI tasks, and review changes safely.</p>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-4">
               <div>
@@ -88,7 +88,7 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <div className="hidden flex-col justify-between bg-[#1f6f56] p-10 text-white lg:flex">
+          <div className="hidden flex-col justify-between bg-[#1e3a8a] p-10 text-white lg:flex">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#cfeade]">SheetAgent</p>
               <h2 className="mt-4 text-3xl font-semibold leading-tight">Clean data. Clear decisions.</h2>

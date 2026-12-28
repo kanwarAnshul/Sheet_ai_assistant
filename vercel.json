@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "framework": null,
+  "framework": "nextjs",
   "installCommand": "npm install --legacy-peer-deps",
   "buildCommand": "npm run build --workspace=@sheetagent/shared && npm run build --workspace=@sheetagent/web",
-  "outputDirectory": "web/.next"
+  "outputDirectory": "web/out"
 }
