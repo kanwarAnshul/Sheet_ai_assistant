@@ -330,9 +330,26 @@ export function executeAgentTool(params: {
       }
       // Infer a missing op discriminator from alternate keys or field shape
       // (models commonly send "name"/"type" instead of "op", or omit it).
-      const opObj = (normalizedInput as { operation?: Record<string, unknown> } | null)
-        ?.operation;
-      if (opObj && typeof opObj.op !== "string") {
+      let opObj: Record<string, unknown> | string | undefined = (
+        normalizedInput as { operation?: unknown } | null
+      )?.operation as Record<string, unknown> | string | undefined;
+      if (typeof opObj === "string") {
+        // Model sent the operation as a bare op-name string or a JSON string.
+        let parsedString: unknown;
+        try {
+          parsedString = JSON.parse(opObj);
+        } catch {
+          parsedString = undefined;
+        }
+        if (parsedString && typeof parsedString === "object") {
+          normalizedInput = { operation: parsedString };
+          opObj = parsedString as Record<string, unknown>;
+        } else {
+          normalizedInput = { operation: { op: opObj } };
+          opObj = { op: opObj };
+        }
+      }
+      if (opObj && typeof opObj === "object" && typeof opObj.op !== "string") {
         const alt = opObj.name ?? opObj.type ?? opObj.action;
         if (typeof alt === "string" && alt.trim() !== "") {
           opObj.op = alt;

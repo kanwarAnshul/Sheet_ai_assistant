@@ -203,6 +203,45 @@ describe("Phase 3 agent loop, masking, guardrails & tasks API", () => {
     expect(versions.get(fileId)).toHaveLength(1);
   });
 
+  it("tolerates operation sent as a JSON string (bare-string op regression)", async () => {
+    const { store } = makeMemoryStore();
+    const adapter = scriptedAdapter([
+      {
+        toolCall: {
+          name: "run_operation",
+          args: {
+            operation: JSON.stringify({
+              op: "clean",
+              sheet: "Sheet1",
+              columns: ["name"],
+              trim: true,
+            }),
+          },
+        } as unknown as { name: string; args: unknown },
+      },
+      { toolCall: { name: "finish", args: { summary: "Cleaned via string operation." } } },
+    ]);
+    const app = createApp({ store, env: makeTestEnv(), modelAdapter: adapter });
+
+    const upload = await request(app)
+      .post("/files")
+      .set("Authorization", "Bearer token-alice")
+      .attach(
+        "file",
+        Buffer.from("id,name\n1,  alice  \n2,bob\n", "utf8"),
+        "people.csv"
+      );
+    expect(upload.status).toBe(201);
+
+    const startRes = await request(app)
+      .post(`/files/${upload.body.file.id}/tasks`)
+      .set("Authorization", "Bearer token-alice")
+      .send({ request: "Trim whitespace in the name column." });
+    expect(startRes.status).toBe(201);
+    expect(startRes.body.task.status).toBe("review");
+    expect(startRes.body.task.operations[0].op).toBe("clean");
+  });
+
   it("enforces max steps, max 2 retries, unknown tool rejection, and abort", async () => {
     // Max 25 steps (must fit multi-sheet inspection + operations + finish)
     const loopState = createInitialAgentState({
