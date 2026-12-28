@@ -272,12 +272,23 @@ export interface TaskApiResponse {
 
 export async function startTask(
   fileId: string,
-  requestText: string
+  requestText: string,
+  attachmentFileIds?: string[]
 ): Promise<TaskApiResponse> {
   return requestJson(`/files/${encodeURIComponent(fileId)}/tasks`, {
     method: "POST",
-    body: JSON.stringify({ request: requestText }),
+    body: JSON.stringify({ request: requestText, attachmentFileIds }),
   });
+}
+
+/** Upload prompt attachments (any supported type) and return their file IDs. */
+export async function uploadAttachments(files: File[]): Promise<string[]> {
+  const ids: string[] = [];
+  for (const f of files) {
+    const uploaded = await uploadSpreadsheet(f);
+    ids.push(uploaded.file.id);
+  }
+  return ids;
 }
 
 export async function fetchTask(taskId: string): Promise<TaskApiResponse> {

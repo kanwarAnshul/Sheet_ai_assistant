@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import JSZip from "jszip";
+import type { ModelAdapter, ModelTurnRequest } from "../agent/adapter";
 import { createApp } from "../app";
 import { makeMemoryStore, makeTestEnv } from "./test-store";
 
@@ -177,5 +178,58 @@ describe("document uploads (txt/pdf/docx/json/image)", () => {
       .set("Authorization", AUTH)
       .attach("file", Buffer.from("not a pdf at all"), "broken.pdf");
     expect(corruptPdf.status).toBe(400);
+  });
+
+  it("accepts videos up to 20 MB even when the document limit is lower", async () => {
+    const { store } = makeMemoryStore();
+    const app = createApp({ store, env: makeTestEnv({ maxFileSizeBytes: 1024 * 1024 }) });
+
+    const up = await request(app)
+      .post("/files")
+      .set("Authorization", AUTH)
+      .attach("file", Buffer.alloc(11 * 1024 * 1024, 1), "lecture.mp4");
+    expect(up.status).toBe(201);
+    expect(up.body.sheets).toEqual([{ name: "Video", rowCount: 3, columnCount: 2 }]);
+  });
+
+  it("injects attachment content into the agent prompt context", async () => {
+    const { store } = makeMemoryStore();
+    let seenUserText = "";
+    const adapter: ModelAdapter = {
+      provider: "mock",
+      isHosted: true,
+      async nextStep(req: ModelTurnRequest) {
+        const first = req.messages.find((m) => m.role === "user");
+        if (first && first.role === "user") seenUserText = first.content;
+        return { toolCall: { name: "finish", args: { summary: "Done with attachments." } } };
+      },
+    };
+    const app = createApp({ store, env: makeTestEnv(), modelAdapter: adapter });
+
+    const att = await request(app)
+      .post("/files")
+      .set("Authorization", AUTH)
+      .attach("file", Buffer.from("ATTACHMENT_MARKER_42 quarterly numbers", "utf8"), "notes.txt");
+    expect(att.status).toBe(201);
+
+    const target = await request(app)
+      .post("/files")
+      .set("Authorization", AUTH)
+      .attach("file", Buffer.from("name,score\nAsha,9\n", "utf8"), "scores.csv");
+    expect(target.status).toBe(201);
+
+    const res = await request(app)
+      .post(`/files/${target.body.file.id}/tasks`)
+      .set("Authorization", AUTH)
+      .send({
+        request: "Summarize the attachment into the sheet.",
+        attachmentFileIds: [att.body.file.id],
+      });
+    expect(res.status).toBe(201);
+    // The stored task request stays exactly what the user typed...
+    expect(res.body.task.request).toBe("Summarize the attachment into the sheet.");
+    // ...while the agent saw the attachment content appended.
+    expect(seenUserText).toContain("ATTACHMENT_MARKER_42");
+    expect(seenUserText).toContain("notes.txt");
   });
 });

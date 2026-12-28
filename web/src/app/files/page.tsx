@@ -14,8 +14,10 @@ import {
   importGoogleSheet,
   listFiles,
   startTask,
+  uploadAttachments,
   uploadSpreadsheet,
 } from "@/lib/api";
+import { AttachmentPicker } from "@/components/AttachmentPicker";
 
 const ACCEPTED_UPLOAD_TYPES = ".xlsx,.csv,.pdf,.docx,.txt,.md,.json,.png,.jpg,.jpeg,.webp,.gif";
 
@@ -39,7 +41,9 @@ export default function FilesPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [importingSheet, setImportingSheet] = useState(false);
-  const [creatingBlank, setCreatingBlank] = useState(false);
+  const [creatingWithAi, setCreatingWithAi] = useState(false);
+  const [createPrompt, setCreatePrompt] = useState("");
+  const [createAttachments, setCreateAttachments] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
 
@@ -47,8 +51,7 @@ export default function FilesPage() {
   const [sheetName, setSheetName] = useState("");
   const [sheetPrompt, setSheetPrompt] = useState("");
 
-  const [blankName, setBlankName] = useState("");
-  const [blankColumns, setBlankColumns] = useState("Name, Email, Status");
+
 
   const loadData = useCallback(async () => {
     setError(null);
@@ -128,29 +131,30 @@ export default function FilesPage() {
     }
   }
 
-  async function handleCreateBlank(event: FormEvent<HTMLFormElement>) {
+  async function handleCreateWithPrompt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const prompt = createPrompt.trim();
+    if (!prompt) return;
     setError(null);
     setWarnings([]);
-    setCreatingBlank(true);
+    setCreatingWithAi(true);
 
     try {
-      const columns = blankColumns
-        .split(",")
-        .map((c) => c.trim())
-        .filter(Boolean);
-
-      const result = await createBlankSpreadsheet({
-        name: blankName.trim(),
+      const attachmentFileIds =
+        createAttachments.length > 0 ? await uploadAttachments(createAttachments) : undefined;
+      const derivedName =
+        prompt.replace(/\s+/g, " ").slice(0, 60).trim() || "AI-generated sheet";
+      const created = await createBlankSpreadsheet({
+        name: derivedName,
         sheetName: "Sheet1",
-        columns: columns.length > 0 ? columns : ["Column A", "Column B", "Column C"],
+        columns: ["Item", "Details", "Notes"],
       });
-      setBlankName("");
-      router.push(`/workspace/${result.file.id}`);
+      const task = await startTask(created.file.id, prompt, attachmentFileIds);
+      router.push(`/workspace/${created.file.id}?task=${task.task.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create blank sheet.");
+      setError(err instanceof Error ? err.message : "Could not create your sheet.");
     } finally {
-      setCreatingBlank(false);
+      setCreatingWithAi(false);
     }
   }
 
@@ -271,34 +275,44 @@ export default function FilesPage() {
           </form>
         </section>
 
-        <section className="rounded-lg border border-[#dbeae3] bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-[#16322a]">New blank sheet</h2>
-          <form
-            onSubmit={handleCreateBlank}
-            className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12"
-          >
-            <input
-              type="text"
+        <section className="rounded-lg border border-[#b7dccb] bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-[#16322a]">Create with AI — just describe it</h2>
+              <p className="mt-1 text-xs text-[#567268]">
+                Type what you need (e.g. &ldquo;create a 3-week system design learning plan&rdquo;), attach any
+                reference files, and SheetKrova builds the sheet for you.
+              </p>
+            </div>
+            <span className="rounded-full bg-[#edf8f3] px-2.5 py-1 text-[11px] font-medium text-[#1f6f56]">
+              No blank-sheet setup needed
+            </span>
+          </div>
+          <form onSubmit={handleCreateWithPrompt} className="mt-4 space-y-3">
+            <textarea
               required
-              value={blankName}
-              onChange={(e) => setBlankName(e.target.value)}
-              placeholder="File name (e.g. Weekly Report)"
-              className="rounded-md border border-[#cfe0d8] px-3 py-2 text-sm sm:col-span-4 focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
+              rows={3}
+              maxLength={2000}
+              value={createPrompt}
+              onChange={(e) => setCreatePrompt(e.target.value)}
+              placeholder="Describe the sheet you want… e.g. Create a 3-week system design learning plan with daily topics, resources, and practice exercises"
+              aria-label="Describe the sheet to create"
+              className="w-full resize-y rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
             />
-            <input
-              type="text"
-              value={blankColumns}
-              onChange={(e) => setBlankColumns(e.target.value)}
-              placeholder="Comma-separated columns"
-              className="rounded-md border border-[#cfe0d8] px-3 py-2 text-sm sm:col-span-6 focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
-            />
-            <button
-              type="submit"
-              disabled={creatingBlank}
-              className="rounded-md border border-[#cfe0d8] bg-white px-4 py-2 text-sm font-medium text-[#29443c] hover:bg-[#f6fbf8] disabled:opacity-50 sm:col-span-2"
-            >
-              {creatingBlank ? "Creating..." : "Create"}
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <AttachmentPicker
+                files={createAttachments}
+                onChange={setCreateAttachments}
+                disabled={creatingWithAi}
+              />
+              <button
+                type="submit"
+                disabled={creatingWithAi || !createPrompt.trim()}
+                className="rounded-md bg-[#1f8f6a] px-4 py-2 text-sm font-medium text-white hover:bg-[#167557] disabled:opacity-50"
+              >
+                {creatingWithAi ? "Creating..." : "Create & generate"}
+              </button>
+            </div>
           </form>
         </section>
 
@@ -307,7 +321,7 @@ export default function FilesPage() {
             <div className="p-8 text-center text-sm text-[#6a857c]">Loading files...</div>
           ) : files.length === 0 ? (
             <div className="p-10 text-center text-sm text-[#6a857c]">
-              No files yet. Paste a Google Sheet link, upload a spreadsheet, document, or image, or create a blank sheet above.
+              No files yet. Describe what you want in the AI composer above, paste a Google Sheet link, or upload a file.
             </div>
           ) : (
             <ul className="divide-y divide-[#e3ece8]">

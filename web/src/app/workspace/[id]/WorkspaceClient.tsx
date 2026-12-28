@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { ExportFormat, PreviewResponse, Profile } from "@sheetagent/shared";
 import { AppHeader } from "@/components/AppHeader";
+import { AttachmentPicker } from "@/components/AttachmentPicker";
 import { SheetPreviewTable } from "@/components/SheetPreviewTable";
 import {
   ApiError,
@@ -15,6 +16,7 @@ import {
   replyTask,
   startTask,
   stopTask,
+  uploadAttachments,
   type TaskApiResponse,
 } from "@/lib/api";
 
@@ -35,6 +37,7 @@ export default function WorkspaceClient() {
   const [error, setError] = useState<string | null>(null);
 
   const [promptText, setPromptText] = useState("");
+  const [attachments, setAttachments] = useState<File[]>([]);
   const [replyText, setReplyText] = useState("");
   const [agentTask, setAgentTask] = useState<TaskApiResponse | null>(null);
   const [runningAgent, setRunningAgent] = useState(false);
@@ -145,9 +148,12 @@ export default function WorkspaceClient() {
     setError(null);
     setRunningAgent(true);
     try {
-      const res = await startTask(fileId, promptText.trim());
+      const attachmentFileIds =
+        attachments.length > 0 ? await uploadAttachments(attachments) : undefined;
+      const res = await startTask(fileId, promptText.trim(), attachmentFileIds);
       setAgentTask(res);
       setPromptText("");
+      setAttachments([]);
       await pollTaskUntilSettled(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Agent run failed.");
@@ -257,14 +263,15 @@ export default function WorkspaceClient() {
         ) : null}
 
         <section className="rounded-lg border border-[#dbeae3] bg-white p-4 shadow-sm">
-          <form onSubmit={handleAskAgent} className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              value={promptText}
-              onChange={(e) => setPromptText(e.target.value)}
-              placeholder="Ask SheetKrova to clean, restructure, add formulas, or summarize..."
-              className="flex-1 rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
-            />
+          <form onSubmit={handleAskAgent} className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                type="text"
+                value={promptText}
+                onChange={(e) => setPromptText(e.target.value)}
+                placeholder="Ask SheetKrova to clean, restructure, add formulas, or summarize... attach files with the paperclip"
+                className="flex-1 rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
+              />
             <div className="flex items-center gap-2">
               <button
                 type="submit"
@@ -283,6 +290,8 @@ export default function WorkspaceClient() {
                 </button>
               ) : null}
             </div>
+            </div>
+            <AttachmentPicker files={attachments} onChange={setAttachments} disabled={runningAgent} />
           </form>
 
           {agentTask ? (
