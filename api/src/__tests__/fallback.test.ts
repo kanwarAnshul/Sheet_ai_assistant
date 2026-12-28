@@ -59,6 +59,24 @@ describe("FallbackModelAdapter", () => {
     expect(fallback.isHosted).toBe(false);
   });
 
+  it("falls back when a provider call times out (per-call TimeoutError is not a caller abort)", async () => {
+    const slow = fakeAdapter("slow", "gemini", async () => {
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    });
+    const ok = fakeAdapter("ok", "gemini", async () => ({ text: "recovered" }));
+    const fallback = new FallbackModelAdapter([slow, ok]);
+
+    const res = await fallback.nextStep({
+      systemPrompt: "",
+      messages: [],
+      tools: [],
+      signal: new AbortController().signal,
+    } as ModelTurnRequest);
+    expect(res.text).toBe("recovered");
+    expect(slow.calls).toBe(1);
+    expect(ok.calls).toBe(1);
+  });
+
   it("falls back on provider 5xx and network errors too", async () => {
     const fiveXx = fakeAdapter("a", "gemini", async () => {
       throw new Error("Gemini API returned 503: model overloaded");
