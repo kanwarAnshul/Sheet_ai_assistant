@@ -203,8 +203,8 @@ describe("Phase 3 agent loop, masking, guardrails & tasks API", () => {
     expect(versions.get(fileId)).toHaveLength(1);
   });
 
-  it("enforces max 8 steps, max 2 retries, unknown tool rejection, and abort", async () => {
-    // Max 8 steps
+  it("enforces max steps, max 2 retries, unknown tool rejection, and abort", async () => {
+    // Max 25 steps (must fit multi-sheet inspection + operations + finish)
     const loopState = createInitialAgentState({
       taskId: "t1",
       fileId: "f1",
@@ -213,13 +213,13 @@ describe("Phase 3 agent loop, masking, guardrails & tasks API", () => {
       workbook: sampleWorkbook(),
     });
     const endless = scriptedAdapter(
-      Array.from({ length: 12 }, () => ({
+      Array.from({ length: 30 }, () => ({
         toolCall: { name: "inspect_sheet", args: { sheet: "Sheet1" } },
       }))
     );
     const afterSteps = await runAgentLoop({ state: loopState, adapter: endless });
     expect(afterSteps.status).toBe("failed");
-    expect(afterSteps.stepCount).toBe(8);
+    expect(afterSteps.stepCount).toBe(25);
     expect(afterSteps.error).toContain("maximum step limit");
 
     // Max 2 retries on unknown tool / AI-written code attempt

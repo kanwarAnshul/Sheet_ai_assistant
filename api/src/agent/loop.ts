@@ -10,7 +10,13 @@ import type { AgentMessage, ModelAdapter } from "./adapter";
 import { SHEET_AGENT_SYSTEM_PROMPT } from "./prompt";
 import { AGENT_TOOL_DEFINITIONS, executeAgentTool } from "./tools";
 
-export const MAX_AGENT_STEPS = 8;
+/**
+ * Step budget generous enough for multi-sheet workbooks (inspect several
+ * sheets, apply several operations, validate, finish) while still bounding
+ * runaway loops. 8 was too small: an 8-sheet workbook needed 8 inspections
+ * plus finish and failed before producing any result.
+ */
+export const MAX_AGENT_STEPS = 25;
 export const MAX_RETRIES_PER_STEP = 2;
 export const DEFAULT_RUN_TIMEOUT_MS = 90_000;
 
