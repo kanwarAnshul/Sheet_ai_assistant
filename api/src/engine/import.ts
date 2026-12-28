@@ -17,7 +17,7 @@ export interface ParsedSheet {
 export interface ParsedWorkbook {
   sheets: ParsedSheet[];
   warnings: string[];
-  format: "xlsx" | "csv" | "document" | "image";
+  format: "xlsx" | "csv" | "document" | "image" | "video";
 }
 
 const VBA_MARKER = Buffer.from("vbaProject.bin", "utf8");
@@ -27,11 +27,16 @@ const PIVOT_MARKER = Buffer.from("xl/pivotTables/", "utf8");
 export const SPREADSHEET_EXTENSIONS = [".xlsx", ".csv"] as const;
 export const DOCUMENT_EXTENSIONS = [".pdf", ".docx", ".txt", ".md", ".json"] as const;
 export const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".gif"] as const;
+export const VIDEO_EXTENSIONS = [".mp4", ".mov", ".webm"] as const;
+
+/** Videos are accepted up to 20 MB (prompt attachments); other types keep the configured limit. */
+export const MAX_VIDEO_FILE_SIZE_BYTES = 20 * 1024 * 1024;
 
 export type UploadExtension =
   | (typeof SPREADSHEET_EXTENSIONS)[number]
   | (typeof DOCUMENT_EXTENSIONS)[number]
-  | (typeof IMAGE_EXTENSIONS)[number];
+  | (typeof IMAGE_EXTENSIONS)[number]
+  | (typeof VIDEO_EXTENSIONS)[number];
 
 const CONTENT_TYPES: Record<string, string> = {
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -46,6 +51,9 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".mov": "video/quicktime",
+  ".webm": "video/webm",
 };
 
 export function getContentTypeForExtension(ext: string): string {
@@ -57,7 +65,8 @@ export function getAllowedExtension(filename: string): UploadExtension {
   if (
     (SPREADSHEET_EXTENSIONS as readonly string[]).includes(ext) ||
     (DOCUMENT_EXTENSIONS as readonly string[]).includes(ext) ||
-    (IMAGE_EXTENSIONS as readonly string[]).includes(ext)
+    (IMAGE_EXTENSIONS as readonly string[]).includes(ext) ||
+    (VIDEO_EXTENSIONS as readonly string[]).includes(ext)
   ) {
     return ext;
   }
@@ -77,7 +86,7 @@ export function getAllowedExtension(filename: string): UploadExtension {
   }
   throw new HttpError(
     400,
-    "Unsupported file type. Accepted: Excel (.xlsx, .csv), documents (.pdf, .docx, .txt, .md, .json), images (.png, .jpg, .webp, .gif).",
+    "Unsupported file type. Accepted: Excel (.xlsx, .csv), documents (.pdf, .docx, .txt, .md, .json), images (.png, .jpg, .webp, .gif), videos (.mp4, .mov, .webm, up to 20 MB).",
     "INVALID_FILE_TYPE"
   );
 }
@@ -289,8 +298,14 @@ export async function parseSpreadsheetBuffer(params: {
   if (buffer.length === 0) {
     throw new HttpError(400, "Uploaded file is empty.", "EMPTY_FILE");
   }
-  if (buffer.length > maxFileSizeBytes) {
-    const limitMb = Math.round(maxFileSizeBytes / (1024 * 1024));
+
+  const ext = getAllowedExtension(filename);
+  const isVideo = (VIDEO_EXTENSIONS as readonly string[]).includes(ext);
+  const effectiveLimit = isVideo
+    ? Math.max(maxFileSizeBytes, MAX_VIDEO_FILE_SIZE_BYTES)
+    : maxFileSizeBytes;
+  if (buffer.length > effectiveLimit) {
+    const limitMb = Math.round(effectiveLimit / (1024 * 1024));
     throw new HttpError(
       413,
       `File exceeds the ${limitMb} MB size limit.`,
@@ -298,7 +313,6 @@ export async function parseSpreadsheetBuffer(params: {
     );
   }
 
-  const ext = getAllowedExtension(filename);
   const warnings: string[] = [];
 
   // Documents (PDF/DOCX/TXT/MD/JSON): extract text into a one-sheet workbook
@@ -338,19 +352,22 @@ export async function parseSpreadsheetBuffer(params: {
     return { format: "document", warnings, sheets: [sheet] };
   }
 
-  // Images: stored originals; the sheet carries file metadata (the image
-  // itself stays downloadable from the workspace in original quality).
-  if ((IMAGE_EXTENSIONS as readonly string[]).includes(ext)) {
-    const dims = imageDimensions(buffer, ext);
+  // Images & videos: stored originals; the sheet carries file metadata (the
+  // media itself stays downloadable from the workspace in original quality).
+  const isImage = (IMAGE_EXTENSIONS as readonly string[]).includes(ext);
+  if (isImage || isVideo) {
+    const dims = isImage ? imageDimensions(buffer, ext) : {};
     warnings.push(
-      "Image files are stored in original quality. Agent tasks can reference this image by name; download the original from the workspace."
+      isVideo
+        ? "Video files are stored in original quality (up to 20 MB). Agent tasks can reference this video by name; download the original from the workspace."
+        : "Image files are stored in original quality. Agent tasks can reference this image by name; download the original from the workspace."
     );
     return {
-      format: "image",
+      format: isVideo ? "video" : "image",
       warnings,
       sheets: [
         {
-          name: "Image",
+          name: isVideo ? "Video" : "Image",
           columns: ["Property", "Value"],
           rows: [
             ["Name", filename],

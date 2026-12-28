@@ -168,7 +168,7 @@ export async function runAgentLoop(params: RunAgentLoopParams): Promise<AgentLoo
       continue;
     }
 
-    const { name, args } = response.toolCall;
+    const { name, args, thoughtSignature } = response.toolCall;
     state.stepCount += 1;
 
     try {
@@ -188,7 +188,10 @@ export async function runAgentLoop(params: RunAgentLoopParams): Promise<AgentLoo
         result: outcome.result,
       };
       state.steps.push(stepLog);
-      state.messages.push({ role: "assistant", toolCall: { name, args } });
+      state.messages.push({
+        role: "assistant",
+        toolCall: { name, args, ...(thoughtSignature ? { thoughtSignature } : {}) },
+      });
       state.messages.push({ role: "tool", name, result: outcome.result });
       await callbacks?.onStep?.(stepLog);
 
@@ -233,7 +236,10 @@ export async function runAgentLoop(params: RunAgentLoopParams): Promise<AgentLoo
         result: { error: errorMessage },
       };
       state.steps.push(stepLog);
-      state.messages.push({ role: "assistant", toolCall: { name, args } });
+      state.messages.push({
+        role: "assistant",
+        toolCall: { name, args, ...(thoughtSignature ? { thoughtSignature } : {}) },
+      });
       state.messages.push({ role: "tool", name, result: { error: errorMessage } });
       await callbacks?.onStep?.(stepLog);
 

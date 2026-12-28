@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  GeminiAdapter,
   GroqAdapter,
   OpenRouterAdapter,
   CloudflareAdapter,
@@ -194,6 +195,53 @@ describe("createModelAdapter — provider wiring (no network calls)", () => {
         })
       )
     ).toThrow(HttpError);
+  });
+
+  it("preserves Gemini thought_signature round-trip (required by Gemini 3.x tool use)", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    global.fetch = vi.fn(async (_url: unknown, init?: { body?: string }) => {
+      bodies.push(JSON.parse(init?.body ?? "{}") as Record<string, unknown>);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    thoughtSignature: "sig-abc123",
+                    functionCall: { name: "inspect_sheet", args: { sheet: "Sheet1" } },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    }) as unknown as typeof fetch;
+
+    const adapter = new GeminiAdapter("test-key", "gemini-3.5-flash");
+    const first = await adapter.nextStep({
+      systemPrompt: "sys",
+      messages: [{ role: "user", content: "inspect" }],
+      tools: [],
+    });
+    expect(first.toolCall?.thoughtSignature).toBe("sig-abc123");
+
+    // Echoing the stored call back must include the signature verbatim.
+    await adapter.nextStep({
+      systemPrompt: "sys",
+      messages: [
+        { role: "user", content: "inspect" },
+        { role: "assistant", toolCall: first.toolCall },
+        { role: "tool", name: "inspect_sheet", result: { ok: true } },
+      ],
+      tools: [],
+    });
+    const secondBody = JSON.stringify(bodies[1]);
+    expect(secondBody).toContain('"thoughtSignature":"sig-abc123"');
+    expect(secondBody).toContain('"name":"inspect_sheet"');
   });
 
   it("skips providers with placeholder keys and fails with AI_CONFIG_ERROR", () => {

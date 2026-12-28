@@ -50,6 +50,85 @@ function serializeTaskResponse(
 
 const TERMINAL_STATUSES = ["review", "applied", "rejected", "failed"];
 
+const ATTACHMENT_MAX_CHARS_PER_FILE = 12000;
+const ATTACHMENT_MAX_TOTAL_CHARS = 60000;
+
+/**
+ * Build the agent-context section for prompt attachments (files the user
+ * uploaded and attached to their prompt). Each attachment is ownership-
+ * checked, parsed with the same pipeline as uploads, and summarized as
+ * text the agent can act on. Failures to read one attachment degrade to a
+ * note instead of failing the whole task.
+ */
+export async function buildAttachmentPromptSection(params: {
+  store: DataStore;
+  env: AppEnv;
+  userId: string;
+  attachmentFileIds: string[];
+  excludeFileId?: string;
+}): Promise<string> {
+  const { store, env, userId, excludeFileId } = params;
+  const ids = [...new Set(params.attachmentFileIds)].filter((id) => id !== excludeFileId);
+  if (ids.length === 0) return "";
+
+  const sections: string[] = [];
+  let totalChars = 0;
+
+  for (const attachmentId of ids) {
+    const attFile = await assertFileOwnership(store, attachmentId, userId);
+    const version = await store.getLatestVersion(attFile.id);
+    const header = `\n\n--- Attached file: ${attFile.name} ---`;
+    if (!version) {
+      sections.push(`${header}\n(no stored content found)`);
+      continue;
+    }
+    try {
+      const buffer = await store.downloadFile(version.storage_path);
+      const storageExt = path.extname(version.storage_path) || path.extname(attFile.name);
+      const filenameForParse = attFile.name.toLowerCase().endsWith(storageExt.toLowerCase())
+        ? attFile.name
+        : `${attFile.name}${storageExt}`;
+      const parsed = await parseSpreadsheetBuffer({
+        buffer,
+        filename: filenameForParse,
+        maxRows: env.maxRows,
+        maxFileSizeBytes: env.maxFileSizeBytes,
+      });
+
+      const lines: string[] = [header];
+      for (const sheet of parsed.sheets) {
+        if (parsed.format === "document") {
+          lines.push(...sheet.rows.slice(0, 80).map((r) => String(r[0] ?? "")));
+        } else {
+          lines.push(
+            `Sheet "${sheet.name}" (${sheet.rows.length} rows; columns: ${sheet.columns.join(", ")}):`
+          );
+          for (const row of sheet.rows.slice(0, 30)) {
+            lines.push(row.map((c) => (c === null ? "" : String(c))).join(" | "));
+          }
+          if (sheet.rows.length > 30) lines.push(`… (${sheet.rows.length - 30} more rows)`);
+        }
+      }
+      let section = lines.join("\n");
+      if (section.length > ATTACHMENT_MAX_CHARS_PER_FILE) {
+        section = section.slice(0, ATTACHMENT_MAX_CHARS_PER_FILE) + "\n[attachment truncated]";
+      }
+      sections.push(section);
+      totalChars += section.length;
+      if (totalChars >= ATTACHMENT_MAX_TOTAL_CHARS) break;
+    } catch (err) {
+      sections.push(
+        `${header}\n(could not be read: ${err instanceof Error ? err.message : "unknown error"})`
+      );
+    }
+  }
+
+  const joined = sections.join("");
+  return joined.length > ATTACHMENT_MAX_TOTAL_CHARS
+    ? joined.slice(0, ATTACHMENT_MAX_TOTAL_CHARS) + "\n[attachments truncated]"
+    : joined;
+}
+
 export function createFileTasksRouter(deps: {
   store: DataStore;
   env: AppEnv;
@@ -96,6 +175,16 @@ export function createFileTasksRouter(deps: {
         maxFileSizeBytes: env.maxFileSizeBytes,
       });
 
+      const attachmentSection = bodyResult.data.attachmentFileIds?.length
+        ? await buildAttachmentPromptSection({
+            store,
+            env,
+            userId: req.user!.id,
+            attachmentFileIds: bodyResult.data.attachmentFileIds,
+            excludeFileId: file.id,
+          })
+        : "";
+
       const task = await store.createTask({
         fileId: file.id,
         userId: req.user!.id,
@@ -106,7 +195,9 @@ export function createFileTasksRouter(deps: {
         taskId: task.id,
         fileId: file.id,
         userId: req.user!.id,
-        request: bodyResult.data.request,
+        // Agent sees the user's prompt PLUS attachment context; the stored
+        // task request stays exactly what the user typed.
+        request: bodyResult.data.request + attachmentSection,
         workbook,
       });
 

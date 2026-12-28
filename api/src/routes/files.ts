@@ -36,7 +36,9 @@ export function createFilesRouter(store: DataStore, env: AppEnv) {
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: env.maxFileSizeBytes,
+      // Videos (prompt attachments) are allowed up to 20 MB; the parser
+      // still enforces the configured limit for spreadsheets/documents.
+      fileSize: Math.max(env.maxFileSizeBytes, 20 * 1024 * 1024),
       files: 1,
     },
   });

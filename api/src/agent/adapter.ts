@@ -7,7 +7,13 @@ export type AgentMessage =
   | {
       role: "assistant";
       content?: string;
-      toolCall?: { name: string; args: unknown };
+      toolCall?: {
+        name: string;
+        args: unknown;
+        /** Gemini 3.x thought signature for this function call; must be
+         *  echoed back verbatim on the next turn or the API returns 400. */
+        thoughtSignature?: string;
+      };
     }
   | {
       role: "tool";
@@ -24,7 +30,7 @@ export interface ModelTurnRequest {
 
 export interface ModelTurnResponse {
   text?: string;
-  toolCall?: { name: string; args: unknown };
+  toolCall?: { name: string; args: unknown; thoughtSignature?: string };
 }
 
 export type AiAdapterName = "gemini" | "ollama" | "groq" | "openrouter" | "cloudflare" | "nim" | "hf" | "muse";
@@ -62,12 +68,17 @@ export class GeminiAdapter implements ModelAdapter {
         return { role: "user", parts: [{ text: msg.content }] };
       }
       if (msg.role === "assistant") {
-        const parts: unknown[] = [];
+        const parts: Array<Record<string, unknown>> = [];
         if (msg.content) parts.push({ text: msg.content });
         if (msg.toolCall) {
-          parts.push({
+          const part: Record<string, unknown> = {
             functionCall: { name: msg.toolCall.name, args: msg.toolCall.args ?? {} },
-          });
+          };
+          // Gemini 3.x tool use requires echoing thought_signature verbatim.
+          if (msg.toolCall.thoughtSignature) {
+            part.thoughtSignature = msg.toolCall.thoughtSignature;
+          }
+          parts.push(part);
         }
         return { role: "model", parts };
       }
@@ -125,6 +136,7 @@ export class GeminiAdapter implements ModelAdapter {
         content?: {
           parts?: Array<{
             text?: string;
+            thoughtSignature?: string;
             functionCall?: { name: string; args?: unknown };
           }>;
         };
@@ -138,6 +150,9 @@ export class GeminiAdapter implements ModelAdapter {
         toolCall: {
           name: fnPart.functionCall.name,
           args: fnPart.functionCall.args ?? {},
+          ...(fnPart.thoughtSignature
+            ? { thoughtSignature: fnPart.thoughtSignature }
+            : {}),
         },
       };
     }

@@ -51,6 +51,10 @@ export const startTaskBodySchema = z.object({
     .trim()
     .min(1, "Please enter a request for the agent.")
     .max(2000, "Request must be 2000 characters or fewer."),
+  /** Files already uploaded by the user (prompt attachments: spreadsheets,
+   *  documents, images, videos). Their parsed content is appended to the
+   *  agent's context; the stored task request stays the user's own text. */
+  attachmentFileIds: z.array(z.string().uuid()).max(10).optional(),
 });
 
 export const replyTaskBodySchema = z.object({
