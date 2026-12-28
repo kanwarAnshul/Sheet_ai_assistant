@@ -10,7 +10,7 @@ export function SiteFooter() {
             <Link href="/" className="flex items-center gap-2.5">
               <LogoMark className="h-10 w-10 drop-shadow-[0_4px_10px_rgba(15,61,46,0.25)]" />
               <span className="text-lg font-bold tracking-tight text-[#16322a]">
-                Sheet<span className="text-[#1f8f6a]">Agent</span>
+                Sheet<span className="text-[#1f8f6a]">Krova</span>
               </span>
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-7 text-[#567268]">
@@ -43,7 +43,7 @@ export function SiteFooter() {
           </div>
 
           <div className="md:col-span-3">
-            <p className="text-sm font-semibold text-[#16322a]">Why SheetAgent</p>
+            <p className="text-sm font-semibold text-[#16322a]">Why SheetKrova</p>
             <p className="mt-4 text-sm leading-7 text-[#567268]">
               Built for teams that want the speed of AI without giving up accuracy, visibility, or control over their spreadsheets.
             </p>
@@ -51,7 +51,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[#dceae3] pt-6 text-xs text-[#7a948b] sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} SheetAgent. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} SheetKrova. All rights reserved.</p>
           <p>Private by default · Human-in-the-loop AI</p>
         </div>
       </div>

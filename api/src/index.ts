@@ -7,7 +7,7 @@ const store = createSupabaseDataStore(env);
 const app = createApp({ store, env });
 
 const server = app.listen(env.port, () => {
-  console.log(`SheetAgent API listening on http://localhost:${env.port}`);
+  console.log(`SheetKrova API listening on http://localhost:${env.port}`);
 });
 
 // Task routes run the agent loop inline, so a request can legitimately last

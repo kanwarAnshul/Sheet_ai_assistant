@@ -1,4 +1,4 @@
-# SheetAgent
+# SheetKrova
 
 Internal web app where an AI agent edits spreadsheets from plain-language requests using only structured, Zod-validated operations. Every change is staged for human review before saving a new version, and originals are never overwritten.
 

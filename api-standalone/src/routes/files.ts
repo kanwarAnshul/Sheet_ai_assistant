@@ -167,7 +167,7 @@ export function createFilesRouter(store: DataStore, env: AppEnv) {
             sheets: getSheetMeta(parsed),
             warnings: [
               ...parsed.warnings,
-              "Imported from a public Google Sheet. Changes are saved as new SheetAgent versions and do not write back to Google Sheets.",
+              "Imported from a public Google Sheet. Changes are saved as new SheetKrova versions and do not write back to Google Sheets.",
             ],
             source: "google_sheet",
           });

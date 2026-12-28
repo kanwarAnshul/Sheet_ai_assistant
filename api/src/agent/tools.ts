@@ -179,7 +179,7 @@ export function executeAgentTool(params: {
   if (!nameCheck.success) {
     throw new HttpError(
       400,
-      `Unknown tool "${toolName}". Only allowed SheetAgent tools may be called.`,
+      `Unknown tool "${toolName}". Only allowed SheetKrova tools may be called.`,
       "UNKNOWN_TOOL"
     );
   }

@@ -36,7 +36,7 @@ export default function LoginPage() {
       } catch (err) {
         await supabase.auth.signOut();
         if (err instanceof ApiError && err.code === "NOT_INVITED") {
-          setError("This email is not invited to SheetAgent. Contact your admin.");
+          setError("This email is not invited to SheetKrova. Contact your admin.");
           return;
         }
         throw err;
@@ -57,7 +57,7 @@ export default function LoginPage() {
           <div className="flex flex-col justify-center p-8 sm:p-10 lg:p-12">
             <Link href="/" className="mb-8 inline-flex items-center gap-2.5 self-start">
               <LogoMark variant="light" className="h-11 w-11 drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]" />
-              <span className="text-xl font-bold tracking-tight text-[#f1f5f9]">Sheet<span className="text-[#F5B82E]">Agent</span></span>
+              <span className="text-xl font-bold tracking-tight text-[#f1f5f9]">Sheet<span className="text-[#F5B82E]">Krova</span></span>
             </Link>
 
             <p className="section-label">Welcome back</p>
@@ -91,7 +91,7 @@ export default function LoginPage() {
 
           <div className="hidden flex-col justify-between bg-[#1e3a8a] p-10 text-white lg:flex">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#cfeade]">SheetAgent</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#cfeade]">SheetKrova</p>
               <h2 className="mt-4 text-3xl font-semibold leading-tight">Clean data. Clear decisions.</h2>
               <p className="mt-4 max-w-sm text-sm leading-7 text-[#d9eee6]">Your AI spreadsheet assistant that shows every change before it happens.</p>
             </div>

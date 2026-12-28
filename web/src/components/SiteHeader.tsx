@@ -20,7 +20,7 @@ export function SiteHeader() {
         <Link href="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setOpen(false)}>
           <LogoMark className="h-10 w-10 drop-shadow-[0_4px_10px_rgba(15,61,46,0.35)]" />
           <span className="text-lg font-bold tracking-tight text-[#16322a]">
-            Sheet<span className="text-[#1f8f6a]">Agent</span>
+            Sheet<span className="text-[#1f8f6a]">Krova</span>
           </span>
         </Link>
 

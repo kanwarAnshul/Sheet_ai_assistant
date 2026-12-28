@@ -83,7 +83,7 @@ export default function AdminPage() {
   }
 
   async function handleRemove(userId: string) {
-    if (!window.confirm("Remove this user's access to SheetAgent?")) return;
+    if (!window.confirm("Remove this user's access to SheetKrova?")) return;
     setError(null);
     try {
       await removeAdminUser(userId);

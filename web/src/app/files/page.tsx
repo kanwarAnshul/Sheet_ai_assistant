@@ -202,7 +202,7 @@ export default function FilesPage() {
             <div>
               <h2 className="text-sm font-semibold text-[#16322a]">Import from Google Sheets</h2>
               <p className="mt-1 text-xs text-[#567268]">
-                Paste a shared Google Sheet link and ask SheetAgent to work on it right away.
+                Paste a shared Google Sheet link and ask SheetKrova to work on it right away.
               </p>
             </div>
             <span className="rounded-full bg-[#edf8f3] px-2.5 py-1 text-[11px] font-medium text-[#1f6f56]">
@@ -248,7 +248,7 @@ export default function FilesPage() {
               className="w-full rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
             />
             <p className="text-xs text-[#6a857c]">
-              Make sure the sheet is set to <span className="font-medium text-[#3f5f55]">Anyone with the link → Viewer</span> in Google Sheets. Imports are read-only copies; edits stay in SheetAgent as versioned snapshots.
+              Make sure the sheet is set to <span className="font-medium text-[#3f5f55]">Anyone with the link → Viewer</span> in Google Sheets. Imports are read-only copies; edits stay in SheetKrova as versioned snapshots.
             </p>
           </form>
         </section>

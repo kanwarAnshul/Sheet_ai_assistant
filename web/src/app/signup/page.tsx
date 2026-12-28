@@ -71,7 +71,7 @@ export default function SignUpPage() {
           <div className="flex flex-col justify-center p-8 sm:p-10 lg:p-12">
             <Link href="/" className="mb-8 inline-flex items-center gap-2.5 self-start">
               <LogoMark className="h-11 w-11 drop-shadow-[0_4px_10px_rgba(15,61,46,0.3)]" />
-              <span className="text-xl font-bold tracking-tight text-[#16322a]">Sheet<span className="text-[#1f8f6a]">Agent</span></span>
+              <span className="text-xl font-bold tracking-tight text-[#16322a]">Sheet<span className="text-[#1f8f6a]">Krova</span></span>
             </Link>
 
             <p className="section-label">Get started</p>
@@ -152,7 +152,7 @@ export default function SignUpPage() {
 
           <div className="hidden flex-col justify-between bg-[#1f6f56] p-10 text-white lg:flex">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#cfeade]">SheetAgent</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#cfeade]">SheetKrova</p>
               <h2 className="mt-4 text-3xl font-semibold leading-tight">Your spreadsheet work, simplified.</h2>
               <p className="mt-4 max-w-sm text-sm leading-7 text-[#d9eee6]">Tell the AI what you need. Review the result. Apply it with confidence.</p>
             </div>

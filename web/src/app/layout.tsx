@@ -9,7 +9,7 @@ const sans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "SheetAgent — AI Spreadsheet Assistant",
+  title: "SheetKrova — AI Spreadsheet Assistant",
   description:
     "Clean, transform, and analyze spreadsheets with an AI agent you can trust. Review every change before it touches your data.",
   icons: {

@@ -65,21 +65,21 @@ const examples = [
     title: "Remove duplicates and fix missing values",
     prompt: "Remove duplicate rows, fill missing City with Unknown, and trim extra spaces.",
     image: "/images/example-cleaning.svg",
-    alt: "SheetAgent review screen showing duplicate rows removed, missing cities filled with Unknown, and 18 cells changed",
+    alt: "SheetKrova review screen showing duplicate rows removed, missing cities filled with Unknown, and 18 cells changed",
   },
   {
     tag: "Transformation",
     title: "Split names and standardize phone numbers",
     prompt: "Split Full Name into First and Last name, and format Phone as +91-XXXXX-XXXXX.",
     image: "/images/example-transform.svg",
-    alt: "SheetAgent workspace showing Full Name split into First and Last name and phone numbers formatted in +91 format",
+    alt: "SheetKrova workspace showing Full Name split into First and Last name and phone numbers formatted in +91 format",
   },
   {
     tag: "Analysis",
     title: "Summarize sales by region and month",
     prompt: "Show total sales by Region for each Month and highlight the top region.",
     image: "/images/example-analysis.svg",
-    alt: "SheetAgent analysis view showing total sales by region bar chart, monthly summary table, and top region insight",
+    alt: "SheetKrova analysis view showing total sales by region bar chart, monthly summary table, and top region insight",
   },
 ];
 
@@ -119,7 +119,7 @@ export default function HomePage() {
               <span className="text-[#1f8f6a]"> not the other way around.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-[#567268] sm:text-lg">
-              SheetAgent cleans, transforms, and analyzes your Excel and CSV files from simple instructions.
+              SheetKrova cleans, transforms, and analyzes your Excel and CSV files from simple instructions.
               Every change is previewed first, so you stay in control of your data.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -250,7 +250,7 @@ export default function HomePage() {
           <p className="section-label">Features</p>
           <h2 className="section-title mt-3">Everything you need to handle spreadsheets</h2>
           <p className="section-subtitle mt-4">
-            From quick cleanup to real analysis, SheetAgent handles the tedious work so you can focus on decisions.
+            From quick cleanup to real analysis, SheetKrova handles the tedious work so you can focus on decisions.
           </p>
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -276,7 +276,7 @@ export default function HomePage() {
             </p>
             <div className="mt-9 space-y-6">
               {[
-                { n: "01", t: "Bring your spreadsheet", d: "Drop in an XLSX or CSV file or paste a shared Google Sheet link. SheetAgent previews your data instantly." },
+                { n: "01", t: "Bring your spreadsheet", d: "Drop in an XLSX or CSV file or paste a shared Google Sheet link. SheetKrova previews your data instantly." },
                 { n: "02", t: "Describe the task", d: "Tell the AI what to do in plain English — clean, transform, or analyze." },
                 { n: "03", t: "Review and apply", d: "See exactly what changed, then approve to save a new version safely." },
               ].map((s) => (
@@ -312,7 +312,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 <div className="rounded-xl border border-[#cfe5d8] bg-[#f7fcfa] p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#2b7f64]">SheetAgent</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#2b7f64]">SheetKrova</p>
                   <ul className="mt-2.5 space-y-2 text-sm text-[#3f5e55]">
                     <li className="flex items-center gap-2.5"><CheckMark /> 4 duplicate rows removed</li>
                     <li className="flex items-center gap-2.5"><CheckMark /> 18 dates standardized</li>
@@ -375,7 +375,7 @@ export default function HomePage() {
             <p className="section-label">Product demo</p>
             <h2 className="section-title mt-3">See the workflow in action</h2>
             <p className="section-subtitle mt-4">
-              Watch how SheetAgent turns a plain instruction into a safe, reviewable spreadsheet change.
+              Watch how SheetKrova turns a plain instruction into a safe, reviewable spreadsheet change.
               Upload, ask, review, apply — that’s it.
             </p>
             <ul className="mt-7 space-y-3.5 text-sm font-medium text-[#3f5e55]">
@@ -391,7 +391,7 @@ export default function HomePage() {
                 </li>
               ))}
             </ul>
-            <Link href="/signup" className="btn-primary mt-8">Try SheetAgent free</Link>
+            <Link href="/signup" className="btn-primary mt-8">Try SheetKrova free</Link>
           </div>
 
           <div className="card overflow-hidden !rounded-2xl p-2.5 shadow-[0_20px_50px_rgba(22,50,42,0.1)]">
@@ -408,7 +408,7 @@ export default function HomePage() {
             </div>
             <div className="flex items-center justify-between gap-4 px-2 py-3">
               <div>
-                <p className="text-sm font-bold text-[#16322a]">SheetAgent product walkthrough</p>
+                <p className="text-sm font-bold text-[#16322a]">SheetKrova product walkthrough</p>
                 <p className="text-xs text-[#7a948b]">See the full experience, from landing page to approved changes</p>
               </div>
               <span className="badge !text-[10px]">Product demo</span>
@@ -424,7 +424,7 @@ export default function HomePage() {
             <p className="section-label">Trust &amp; safety</p>
             <h2 className="section-title mt-3">Your data, your rules.</h2>
             <p className="section-subtitle mt-4">
-              SheetAgent is designed for real business data. The AI suggests changes, but you decide what gets applied.
+              SheetKrova is designed for real business data. The AI suggests changes, but you decide what gets applied.
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {[
@@ -445,7 +445,7 @@ export default function HomePage() {
           </div>
 
           <div className="lg:pl-4">
-            <p className="section-label">Why teams choose SheetAgent</p>
+            <p className="section-label">Why teams choose SheetKrova</p>
             <h3 className="section-title mt-3">The speed of AI, with the control of a spreadsheet.</h3>
             <div className="mt-7 space-y-4">
               {[
@@ -478,7 +478,7 @@ export default function HomePage() {
               Turn messy spreadsheets into clean, useful data.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#d9eee6]">
-              Sign up, paste a Google Sheet link or upload a file, and let SheetAgent do the heavy lifting — with you in control.
+              Sign up, paste a Google Sheet link or upload a file, and let SheetKrova do the heavy lifting — with you in control.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link href="/signup" className="inline-flex items-center rounded-xl bg-white px-6 py-3 text-sm font-bold text-[#1a5f4a] shadow-sm hover:bg-[#f2faf7] hover:-translate-y-0.5">

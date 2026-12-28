@@ -262,7 +262,7 @@ export default function WorkspaceClient() {
               type="text"
               value={promptText}
               onChange={(e) => setPromptText(e.target.value)}
-              placeholder="Ask SheetAgent to clean, restructure, add formulas, or summarize..."
+              placeholder="Ask SheetKrova to clean, restructure, add formulas, or summarize..."
               className="flex-1 rounded-md border border-[#cfe0d8] px-3 py-2 text-sm focus:border-[#1f8f6a] focus:outline-none focus:ring-2 focus:ring-[#cfe7dc]"
             />
             <div className="flex items-center gap-2">

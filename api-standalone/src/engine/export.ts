@@ -178,7 +178,7 @@ export function buildPdfHtml(
 </head>
 <body>
   <h1>${escapeHtml(title)}</h1>
-  <div class="meta">Exported from SheetAgent · Clean table layout</div>
+  <div class="meta">Exported from SheetKrova · Clean table layout</div>
   ${sections}
 </body>
 </html>`;

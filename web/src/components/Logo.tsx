@@ -1,5 +1,5 @@
 /**
- * SheetAgent logo mark (vector SVG — stays crisp at every size).
+ * SheetKrova logo mark (vector SVG — stays crisp at every size).
  * Dark-green rounded square with a spreadsheet grid; the top-right cell
  * is yellow with a check. Derived from the brand logo artwork.
  * variant "dark"  = green tile, white cells (use on light backgrounds)
@@ -37,7 +37,7 @@ export function LogoMark({
       viewBox="0 0 200 200"
       className={`${className} shrink-0`}
       role="img"
-      aria-label="SheetAgent logo"
+      aria-label="SheetKrova logo"
     >
       <rect width="200" height="200" rx="44" fill={bg} />
       {CELLS.map((c) => (

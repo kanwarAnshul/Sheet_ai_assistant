@@ -1,4 +1,4 @@
--- SheetAgent Phase 1 Database Schema & Row Level Security
+-- SheetKrova Phase 1 Database Schema & Row Level Security
 -- Source of truth: PRD & TRD (pages 7-8)
 -- Run this in the Supabase SQL Editor.
 

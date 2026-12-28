@@ -36,7 +36,7 @@ export function AppHeader({ userName, userRole }: AppHeaderProps) {
           <Link href="/files" className="flex items-center gap-2.5">
             <LogoMark className="h-10 w-10 drop-shadow-[0_4px_10px_rgba(15,61,46,0.3)]" />
             <span className="text-lg font-semibold tracking-tight text-[#16322a]">
-              Sheet<span className="text-[#1f8f6a]">Agent</span>
+              Sheet<span className="text-[#1f8f6a]">Krova</span>
             </span>
           </Link>
           <nav className="flex items-center gap-1 text-sm">

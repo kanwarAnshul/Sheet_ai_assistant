@@ -1,4 +1,4 @@
-# SheetAgent — Enterprise-Ready, 100% Free-Tier Architecture (2026)
+# SheetKrova — Enterprise-Ready, 100% Free-Tier Architecture (2026)
 
 ## ✅ What's Done
 

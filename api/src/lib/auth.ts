@@ -44,7 +44,7 @@ export function createAuthMiddleware(store: DataStore) {
       if (!profile) {
         throw new HttpError(
           403,
-          "This account is not invited to SheetAgent. Contact an admin.",
+          "This account is not invited to SheetKrova. Contact an admin.",
           "NOT_INVITED"
         );
       }
