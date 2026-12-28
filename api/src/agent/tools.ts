@@ -71,7 +71,59 @@ Example sort: {"op":"sort","sheet":"Sheet1","column":"Score","direction":"desc"}
       properties: {
         operation: {
           type: "object",
-          description: "Structured operation object with an 'op' field.",
+          description:
+            "Structured operation object. MUST include op (one of the documented ops) plus that op's fields, e.g. {\"op\":\"clean\",\"sheet\":\"Sheet1\",\"columns\":[\"Name\"],\"trim\":true} for trimming whitespace.",
+          properties: {
+            op: {
+              type: "string",
+              enum: [
+                "dedupe", "clean", "filter", "sort", "rename", "reorder", "drop",
+                "split", "merge", "fill", "add_formula", "lookup", "group_summary", "create_sheet",
+              ],
+            },
+            sheet: { type: "string" },
+            name: { type: "string" },
+            columns: { type: "array", items: { type: "string" } },
+            keys: { type: "array", items: { type: "string" } },
+            column: { type: "string" },
+            trim: { type: "boolean" },
+            case: { type: "string", enum: ["lower", "upper", "title"] },
+            dateFormat: { type: "string" },
+            operator: { type: "string" },
+            value: { description: "Any JSON value (string/number/boolean/null)" },
+            direction: { type: "string", enum: ["asc", "desc"] },
+            mappings: { type: "object" },
+            order: { type: "array", items: { type: "string" } },
+            separator: { type: "string" },
+            newColumns: { type: "array", items: { type: "string" } },
+            newColumn: { type: "string" },
+            dropSource: { type: "boolean" },
+            mode: { type: "string", enum: ["constant", "forward", "backward"] },
+            onlyBlanks: { type: "boolean" },
+            template: { type: "string" },
+            sourceSheet: { type: "string" },
+            sourceKey: { type: "string" },
+            columnsToBring: { type: "array", items: { type: "string" } },
+            groupColumns: { type: "array", items: { type: "string" } },
+            measures: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  column: { type: "string" },
+                  agg: { type: "string" },
+                  as: { type: "string" },
+                },
+              },
+            },
+            newSheetName: { type: "string" },
+            keep: { type: "string", enum: ["first", "last"] },
+            rows: {
+              type: "array",
+              items: { type: "array", description: "Row cells (strings/numbers/booleans/null)" },
+            },
+          },
+          required: ["op"],
         },
       },
       required: ["operation"],
@@ -276,9 +328,32 @@ export function executeAgentTool(params: {
           normalizedInput = { operation: rawInput };
         }
       }
-      // Map invented trim/dedupe ops onto the real operations.
+      // Infer a missing op discriminator from alternate keys or field shape
+      // (models commonly send "name"/"type" instead of "op", or omit it).
       const opObj = (normalizedInput as { operation?: Record<string, unknown> } | null)
         ?.operation;
+      if (opObj && typeof opObj.op !== "string") {
+        const alt = opObj.name ?? opObj.type ?? opObj.action;
+        if (typeof alt === "string" && alt.trim() !== "") {
+          opObj.op = alt;
+        } else if ("trim" in opObj || "case" in opObj || "dateFormat" in opObj) {
+          opObj.op = "clean";
+          opObj.trim = opObj.trim ?? true;
+        } else if ("template" in opObj) {
+          opObj.op = "add_formula";
+        } else if ("mappings" in opObj) {
+          opObj.op = "rename";
+        } else if ("order" in opObj) {
+          opObj.op = "reorder";
+        } else if ("keys" in opObj) {
+          opObj.op = "dedupe";
+        } else if ("sourceSheet" in opObj) {
+          opObj.op = "lookup";
+        } else if ("groupColumns" in opObj || "measures" in opObj) {
+          opObj.op = "group_summary";
+        }
+      }
+      // Map invented trim/dedupe ops onto the real operations.
       if (opObj && typeof opObj.op === "string") {
         const opName = opObj.op.toLowerCase();
         if (["trim", "trim_whitespace", "trim_spaces", "whitespace"].includes(opName)) {

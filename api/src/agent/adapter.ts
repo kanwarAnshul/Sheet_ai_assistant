@@ -158,10 +158,24 @@ export class GeminiAdapter implements ModelAdapter {
     const parts = data.candidates?.[0]?.content?.parts ?? [];
     const fnPart = parts.find((p) => p.functionCall);
     if (fnPart?.functionCall) {
+      // Tolerate models that serialize args (or the nested operation) as a
+      // JSON string instead of an object.
+      let args: unknown = fnPart.functionCall.args ?? {};
+      if (typeof args === "string") {
+        try { args = JSON.parse(args); } catch { /* keep raw string */ }
+      }
+      if (args && typeof args === "object") {
+        const op = (args as Record<string, unknown>).operation;
+        if (typeof op === "string") {
+          try {
+            (args as Record<string, unknown>).operation = JSON.parse(op);
+          } catch { /* keep raw string; validation will report it */ }
+        }
+      }
       return {
         toolCall: {
           name: fnPart.functionCall.name,
-          args: fnPart.functionCall.args ?? {},
+          args,
           ...(fnPart.thoughtSignature
             ? { thoughtSignature: fnPart.thoughtSignature }
             : {}),
@@ -294,20 +308,42 @@ abstract class OpenAiCompatAdapter implements ModelAdapter {
 
   async nextStep(req: ModelTurnRequest): Promise<ModelTurnResponse> {
     try {
+      // Deterministic tool_call ids: strict OpenAI-compatible providers
+      // (OpenRouter, NIM) reject tool messages without a matching
+      // tool_call_id, and require arguments as a JSON string.
+      let callCounter = 0;
+      let lastCallId = "";
       const messages = [
         { role: "system", content: req.systemPrompt },
         ...req.messages.map((msg) => {
           if (msg.role === "user") return { role: "user", content: msg.content };
           if (msg.role === "assistant") {
+            if (!msg.toolCall) {
+              return { role: "assistant", content: msg.content ?? "" };
+            }
+            const id = `call_${callCounter++}`;
+            lastCallId = id;
             return {
               role: "assistant",
               content: msg.content ?? "",
-              ...(msg.toolCall
-                ? { tool_calls: [{ function: { name: msg.toolCall.name, arguments: msg.toolCall.args ?? {} } }] }
-                : {}),
+              tool_calls: [
+                {
+                  id,
+                  type: "function",
+                  function: {
+                    name: msg.toolCall.name,
+                    arguments: JSON.stringify(msg.toolCall.args ?? {}),
+                  },
+                },
+              ],
             };
           }
-          return { role: "tool", name: msg.name, content: JSON.stringify(msg.result) };
+          return {
+            role: "tool",
+            tool_call_id: lastCallId || `call_${callCounter++}`,
+            name: msg.name,
+            content: JSON.stringify(msg.result),
+          };
         }),
       ];
 
@@ -489,7 +525,6 @@ export const DEFAULT_GEMINI_FREE_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.5-flash",
   "gemini-3.1-flash-lite",
-  "gemini-3-flash-preview",
   "gemini-flash-latest",
 ] as const;
 
@@ -507,8 +542,11 @@ function adapterLabel(adapter: ModelAdapter): string {
 }
 
 function isAbortError(err: unknown, signal?: AbortSignal): boolean {
-  if (signal?.aborted) return true;
-  return err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError");
+  // Only caller/deadline aborts count. Per-call timeouts (withCallTimeout)
+  // surface as TimeoutError with the caller signal NOT aborted — those are
+  // ordinary provider failures and must fall through to the next model,
+  // not abort the whole run.
+  return signal?.aborted === true && err instanceof Error;
 }
 
 function providerStatusOf(err: unknown): number | undefined {
@@ -688,6 +726,9 @@ const DEAD_MODEL_SPECS = new Set([
   "nim:meta/llama-3.3-70b-instruct",
   "cloudflare:@cf/meta/llama-3.1-8b-instruct-fast",
   "hf:Qwen/Qwen2.5-72B-Instruct",
+  // Rejects our (valid) nested tool schema with 400s — incompatible with our
+  // function declarations, unlike the stable 3.x flash models.
+  "gemini:gemini-3-flash-preview",
 ]);
 
 /** Cross-provider fallbacks verified live against the hosted APIs. Always
