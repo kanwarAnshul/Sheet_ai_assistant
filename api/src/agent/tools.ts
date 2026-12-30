@@ -65,6 +65,7 @@ export const AGENT_TOOL_DEFINITIONS: ToolDefinition[] = [
 {"op":"lookup","sheet":S,"sourceSheet":S2,"key":C,"sourceKey":<optional C>,"columnsToBring":[C,...]}
 {"op":"group_summary","sheet":S,"groupColumns":[C,...],"measures":[{"column":C,"agg":"count"|"sum"|"avg"|"min"|"max","as":"name"}],"newSheetName":"N"}
 {"op":"create_sheet","name":"N","columns":[C,...],"rows":[[cell,...],...]}
+{"op":"append_rows","sheet":S,"rows":[[cell,...],...]} — add row(s) to an EXISTING sheet (rows aligned to that sheet's columns); use this whenever the user says "add a row", not create_sheet
 Example sort: {"op":"sort","sheet":"Sheet1","column":"Score","direction":"desc"}. Do NOT invent fields (e.g. no "sort_by" array, no "ascending"/"descending").`,
     parameters: {
       type: "object",
@@ -78,7 +79,7 @@ Example sort: {"op":"sort","sheet":"Sheet1","column":"Score","direction":"desc"}
               type: "string",
               enum: [
                 "dedupe", "clean", "filter", "sort", "rename", "reorder", "drop",
-                "split", "merge", "fill", "add_formula", "lookup", "group_summary", "create_sheet",
+                "split", "merge", "fill", "add_formula", "lookup", "group_summary", "create_sheet", "append_rows",
               ],
             },
             sheet: { type: "string" },
@@ -368,6 +369,8 @@ export function executeAgentTool(params: {
           opObj.op = "lookup";
         } else if ("groupColumns" in opObj || "measures" in opObj) {
           opObj.op = "group_summary";
+        } else if ("rows" in opObj && "sheet" in opObj && !("name" in opObj)) {
+          opObj.op = "append_rows";
         }
       }
       // Map invented trim/dedupe ops onto the real operations.
@@ -412,7 +415,7 @@ export function executeAgentTool(params: {
           .join("; ");
         throw new HttpError(
           400,
-          `Invalid operation "${receivedOp}" passed to run_operation. Valid ops: dedupe, clean, filter, sort, rename, reorder, drop, split, merge, fill, add_formula, lookup, group_summary, create_sheet. To trim whitespace use {"op":"clean","sheet":S,"columns":[...],"trim":true}. Problems: ${issues}`,
+          `Invalid operation "${receivedOp}" passed to run_operation. Valid ops: dedupe, clean, filter, sort, rename, reorder, drop, split, merge, fill, add_formula, lookup, group_summary, create_sheet, append_rows. To trim whitespace use {"op":"clean","sheet":S,"columns":[...],"trim":true}. Problems: ${issues}`,
           "INVALID_OPERATION",
           parsed.error.flatten()
         );

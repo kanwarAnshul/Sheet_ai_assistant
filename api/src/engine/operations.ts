@@ -876,6 +876,27 @@ export function applyOperation(
       };
     }
 
+    case "append_rows": {
+      const sheet = getSheetOrThrow(workbook, op.sheet);
+      const paddedRows = op.rows.map((row) =>
+        sheet.columns.map((_c, idx) => row[idx] ?? null)
+      );
+      sheet.rows.push(...paddedRows);
+      return {
+        workbook,
+        result: {
+          op: op.op,
+          sheet: sheet.name,
+          rowsAdded: paddedRows.length,
+          rowsRemoved: 0,
+          rowsChanged: paddedRows.length,
+          cellsChanged: paddedRows.length * sheet.columns.length,
+          message: `Appended ${paddedRows.length} row(s) to sheet "${sheet.name}" (now ${sheet.rows.length} row(s)).`,
+          warnings,
+        },
+      };
+    }
+
     case "create_sheet": {
       if (workbook.sheets.some((s) => s.name === op.name)) {
         throw new HttpError(400, `A sheet named "${op.name}" already exists.`, "SHEET_EXISTS");

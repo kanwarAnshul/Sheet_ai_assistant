@@ -97,6 +97,59 @@ export function createSupabaseDataStore(env: AppEnv): DataStore {
 
   const bucket = env.supabaseStorageBucket;
 
+  // Keep the storage bucket aligned with every upload type the app accepts
+  // (spreadsheets, documents, images, videos). Without this, a bucket
+  // created with spreadsheet-only mime types rejects PDF/video uploads with
+  // a storage 500 even though the API accepts them. Fire-and-forget: log and
+  // continue if the bucket cannot be reconciled at startup.
+  const ALLOWED_MIME_TYPES = [
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "text/csv",
+    "application/csv",
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "text/plain",
+    "text/markdown",
+    "application/json",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "video/mp4",
+    "video/quicktime",
+    "video/webm",
+  ];
+  void (async () => {
+    const existing = await adminClient.storage.getBucket(bucket);
+    if (existing.error) {
+      const created = await adminClient.storage.createBucket(bucket, {
+        public: false,
+        allowedMimeTypes: ALLOWED_MIME_TYPES,
+        fileSizeLimit: 52428800,
+      });
+      if (created.error) {
+        console.warn(`[storage] could not create bucket ${bucket}: ${created.error.message}`);
+      }
+      return;
+    }
+    const current = existing.data.allowed_mime_types ?? [];
+    const missing = ALLOWED_MIME_TYPES.filter((t) => !current.includes(t));
+    if (missing.length > 0 || (existing.data.file_size_limit ?? 0) < 52428800) {
+      const { error } = await adminClient.storage.updateBucket(bucket, {
+        public: false,
+        allowedMimeTypes: ALLOWED_MIME_TYPES,
+        fileSizeLimit: 52428800,
+      });
+      if (error) {
+        console.warn(`[storage] could not reconcile bucket ${bucket}: ${error.message}`);
+      } else {
+        console.log(`[storage] bucket ${bucket} mime/size limits reconciled`);
+      }
+    }
+  })().catch((err) => {
+    console.warn("[storage] bucket reconciliation failed:", err instanceof Error ? err.message : err);
+  });
+
   return {
     async getUserByToken(token: string) {
       const { data, error } = await anonClient.auth.getUser(token);

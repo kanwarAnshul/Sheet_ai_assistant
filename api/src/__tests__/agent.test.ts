@@ -294,6 +294,51 @@ describe("Phase 3 agent loop, masking, guardrails & tasks API", () => {
     expect(startRes.body.task.operations[0].rows).toHaveLength(2);
   });
 
+  it("append_rows adds records to an existing sheet (attachment-task regression)", async () => {
+    const { store } = makeMemoryStore();
+    const adapter = scriptedAdapter([
+      {
+        toolCall: {
+          name: "run_operation",
+          args: {
+            operation: {
+              op: "append_rows",
+              sheet: "Sheet1",
+              rows: [[3, "Priya Sharma", "Friday"]],
+            },
+          },
+        },
+      },
+      { toolCall: { name: "finish", args: { summary: "Appended trainer row." } } },
+    ]);
+    const app = createApp({ store, env: makeTestEnv(), modelAdapter: adapter });
+
+    const upload = await request(app)
+      .post("/files")
+      .set("Authorization", "Bearer token-alice")
+      .attach("file", Buffer.from("id,name,day\n1,alice,Monday\n", "utf8"), "plan.csv");
+    expect(upload.status).toBe(201);
+
+    const startRes = await request(app)
+      .post(`/files/${upload.body.file.id}/tasks`)
+      .set("Authorization", "Bearer token-alice")
+      .send({ request: "Add a row for Priya Sharma on Friday." });
+    expect(startRes.status).toBe(201);
+    expect(startRes.body.task.status).toBe("review");
+    expect(startRes.body.task.operations[0].op).toBe("append_rows");
+
+    const applyRes = await request(app)
+      .post(`/tasks/${startRes.body.task.id}/apply`)
+      .set("Authorization", "Bearer token-alice");
+    expect(applyRes.status).toBe(200);
+
+    const preview = await request(app)
+      .get(`/files/${upload.body.file.id}/preview?sheet=Sheet1&page=1&pageSize=50`)
+      .set("Authorization", "Bearer token-alice");
+    expect(preview.status).toBe(200);
+    expect(JSON.stringify(preview.body)).toContain("Priya Sharma");
+  });
+
   it("enforces max steps, max 2 retries, unknown tool rejection, and abort", async () => {
     // Max 25 steps (must fit multi-sheet inspection + operations + finish)
     const loopState = createInitialAgentState({

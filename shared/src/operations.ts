@@ -126,6 +126,12 @@ export const createSheetOperationSchema = z.object({
   rows: z.array(z.array(cellValueSchema)).default([]),
 });
 
+export const appendRowsOperationSchema = z.object({
+  op: z.literal("append_rows"),
+  sheet: z.string().min(1),
+  rows: z.array(z.array(cellValueSchema)).min(1),
+});
+
 export const sheetOperationSchema = z.discriminatedUnion("op", [
   dedupeOperationSchema,
   cleanOperationSchema,
@@ -141,6 +147,7 @@ export const sheetOperationSchema = z.discriminatedUnion("op", [
   lookupOperationSchema,
   groupSummaryOperationSchema,
   createSheetOperationSchema,
+  appendRowsOperationSchema,
 ]);
 
 export const operationResultSchema = z.object({
