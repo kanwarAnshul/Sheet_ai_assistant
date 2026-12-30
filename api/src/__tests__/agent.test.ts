@@ -242,6 +242,58 @@ describe("Phase 3 agent loop, masking, guardrails & tasks API", () => {
     expect(startRes.body.task.operations[0].op).toBe("clean");
   });
 
+  it("rejects empty create_sheet and recovers when the retry populates rows", async () => {
+    const { store } = makeMemoryStore();
+    const adapter = scriptedAdapter([
+      {
+        toolCall: {
+          name: "run_operation",
+          args: {
+            operation: {
+              op: "create_sheet",
+              name: "Plan",
+              columns: ["Day", "Topic"],
+              rows: [],
+            },
+          },
+        },
+      },
+      {
+        toolCall: {
+          name: "run_operation",
+          args: {
+            operation: {
+              op: "create_sheet",
+              name: "Plan",
+              columns: ["Day", "Topic"],
+              rows: [
+                ["Monday", "Intro"],
+                ["Tuesday", "Basics"],
+              ],
+            },
+          },
+        },
+      },
+      { toolCall: { name: "finish", args: { summary: "Created Plan with 2 rows after retry." } } },
+    ]);
+    const app = createApp({ store, env: makeTestEnv(), modelAdapter: adapter });
+
+    const upload = await request(app)
+      .post("/files")
+      .set("Authorization", "Bearer token-alice")
+      .attach("file", Buffer.from("id,name\n1,alice\n", "utf8"), "people.csv");
+    expect(upload.status).toBe(201);
+
+    const startRes = await request(app)
+      .post(`/files/${upload.body.file.id}/tasks`)
+      .set("Authorization", "Bearer token-alice")
+      .send({ request: "Create a Plan sheet with Day and Topic columns and 2 rows." });
+    expect(startRes.status).toBe(201);
+    expect(startRes.body.task.status).toBe("review");
+    expect(startRes.body.task.operations[0].op).toBe("create_sheet");
+    expect(startRes.body.task.operations[0].rows).toHaveLength(2);
+  });
+
   it("enforces max steps, max 2 retries, unknown tool rejection, and abort", async () => {
     // Max 25 steps (must fit multi-sheet inspection + operations + finish)
     const loopState = createInitialAgentState({

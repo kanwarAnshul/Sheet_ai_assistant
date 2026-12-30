@@ -417,6 +417,20 @@ export function executeAgentTool(params: {
           parsed.error.flatten()
         );
       }
+      // Guard: a create_sheet with no data rows almost always means the model
+      // described the sheet instead of populating it (observed live: prompt-
+      // first creation finished with 0 rows). Reject so the retry populates
+      // actual rows in the same call.
+      if (
+        parsed.data.operation.op === "create_sheet" &&
+        parsed.data.operation.rows.length === 0
+      ) {
+        throw new HttpError(
+          400,
+          `create_sheet for "${parsed.data.operation.name}" has no data rows. Populate "rows" in this same call with one inner array per data record (matching the requested count, each inner array aligned to columns ${JSON.stringify(parsed.data.operation.columns)}). Do not finish with an empty created sheet; if the user truly wants an empty template, include one placeholder row and say so in the summary.`,
+          "INVALID_OPERATION"
+        );
+      }
       const { workbook: nextWorkbook, result } = applyOperation(
         workbook,
         parsed.data.operation
